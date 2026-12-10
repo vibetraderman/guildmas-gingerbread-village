@@ -329,7 +329,7 @@ function streamGeometry(points, width) {
   const half = width / 2;
 
   for (let i = 0; i <= segs; i++) {
-    const t = i / segs;
+    const t = 0.04 + (i / segs) * 0.9;
     const p = curve.getPointAt(t);
     curve.getTangentAt(t, tan);
     side.crossVectors(tan, up).normalize();
@@ -428,7 +428,7 @@ function makeWater(scene, renderer) {
   const poolMat = waterMaterial(renderer, { speed: 0.25, tint: 0x74a9c8, foam: 0.6 });
   const pool = new THREE.Mesh(new THREE.CircleGeometry(3.4, 28), poolMat);
   pool.rotation.x = -Math.PI / 2;
-  pool.position.set(-41.4, heightAt(-41.4, 3.6) + 0.35, 3.6);
+  pool.position.set(-42.6, heightAt(-42.6, 4.8) + 0.2, 4.8);
   scene.add(pool);
   materials.push(poolMat);
 

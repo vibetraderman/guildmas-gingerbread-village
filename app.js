@@ -25,20 +25,43 @@ const scene = new THREE.Scene();
 scene.fog = new THREE.FogExp2(0x0b1024, 0.017);
 
 const camera = new THREE.PerspectiveCamera(46, window.innerWidth / window.innerHeight, 0.1, 300);
-const HOME = new THREE.Vector3(0, 7.4, 17.5);
-camera.position.copy(HOME);
+
+function framing() {
+  const aspect = window.innerWidth / window.innerHeight;
+  if (aspect < 0.8) {
+    return {
+      position: new THREE.Vector3(0, 9.6, 24.5),
+      target: new THREE.Vector3(0, 2.7, -0.5)
+    };
+  }
+  if (aspect < 1.25) {
+    return {
+      position: new THREE.Vector3(0, 8.2, 20.5),
+      target: new THREE.Vector3(0, 2.1, -0.5)
+    };
+  }
+  return {
+    position: new THREE.Vector3(0, 7.4, 17.5),
+    target: new THREE.Vector3(0, 1.6, -0.5)
+  };
+}
+
+let view = framing();
+camera.position.copy(view.position);
 
 const controls = new OrbitControls(camera, renderer.domElement);
-controls.target.set(0, 1.6, -0.5);
+controls.target.copy(view.target);
 controls.enableDamping = true;
 controls.dampingFactor = 0.06;
 controls.minDistance = 7;
-controls.maxDistance = 38;
+controls.maxDistance = 44;
 controls.minPolarAngle = 0.5;
 controls.maxPolarAngle = 1.46;
 controls.enablePan = false;
 controls.autoRotate = !reduceMotion;
 controls.autoRotateSpeed = 0.28;
+
+let userMoved = false;
 
 /* ---------- sky ---------- */
 
@@ -628,6 +651,7 @@ function hideCard() {
 canvas.addEventListener("pointerdown", (e) => {
   downAt = { x: e.clientX, y: e.clientY };
   controls.autoRotate = false;
+  userMoved = true;
 });
 
 canvas.addEventListener("pointerup", (e) => {
@@ -649,9 +673,12 @@ document.getElementById("card-close").addEventListener("click", hideCard);
 window.addEventListener("keydown", (e) => { if (e.key === "Escape") hideCard(); });
 
 btnReset.addEventListener("click", () => {
-  camera.position.copy(HOME);
-  controls.target.set(0, 1.6, -0.5);
+  view = framing();
+  camera.position.copy(view.position);
+  controls.target.copy(view.target);
   controls.update();
+  userMoved = false;
+  controls.autoRotate = !reduceMotion;
 });
 
 btnSnow.addEventListener("click", () => {
@@ -667,6 +694,13 @@ function resize() {
   camera.aspect = window.innerWidth / window.innerHeight;
   camera.updateProjectionMatrix();
   renderer.setSize(window.innerWidth, window.innerHeight);
+
+  if (!userMoved) {
+    view = framing();
+    camera.position.copy(view.position);
+    controls.target.copy(view.target);
+    controls.update();
+  }
 }
 window.addEventListener("resize", resize);
 

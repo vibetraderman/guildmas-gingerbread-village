@@ -305,6 +305,52 @@ function waterMaterial(renderer, opts = {}) {
   });
 }
 
+/** Water ribbon that follows the lowest point across its width, so it never floats. */
+function streamGeometry(points, width) {
+  const curve = new THREE.CatmullRomCurve3(points);
+  const segs = 220;
+  const pos = [];
+  const uv = [];
+  const idx = [];
+  const up = new THREE.Vector3(0, 1, 0);
+  const tan = new THREE.Vector3();
+  const side = new THREE.Vector3();
+  const half = width / 2;
+
+  for (let i = 0; i <= segs; i++) {
+    const t = i / segs;
+    const p = curve.getPointAt(t);
+    curve.getTangentAt(t, tan);
+    side.crossVectors(tan, up).normalize();
+
+    const lx = p.x + side.x * half;
+    const lz = p.z + side.z * half;
+    const rx = p.x - side.x * half;
+    const rz = p.z - side.z * half;
+
+    const y = Math.min(
+      heightAt(p.x, p.z),
+      heightAt(lx, lz),
+      heightAt(rx, rz)
+    ) + 0.14;
+
+    pos.push(lx, y, lz, rx, y, rz);
+    uv.push(0, t * 18, 1, t * 18);
+
+    if (i < segs) {
+      const a = i * 2;
+      idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
+    }
+  }
+
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
+  geo.setIndex(idx);
+  geo.computeVertexNormals();
+  return geo;
+}
+
 export function ribbonGeometry(points, width) {
   const curve = new THREE.CatmullRomCurve3(points);
   const segs = 120;
@@ -363,7 +409,7 @@ function makeWater(scene, renderer) {
     pts.push(new THREE.Vector3(p.x, heightAt(p.x, p.z) + 0.22, p.z));
   }
   const streamMat = waterMaterial(renderer, { speed: 0.5, tint: 0x74a9c8, foam: 0.9 });
-  const stream = new THREE.Mesh(ribbonGeometry(pts, 2.4), streamMat);
+  const stream = new THREE.Mesh(streamGeometry(pts, 2.4), streamMat);
   scene.add(stream);
   materials.push(streamMat);
 

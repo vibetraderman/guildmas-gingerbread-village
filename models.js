@@ -19,8 +19,16 @@ async function loadOne(url, name) {
   const p = new THREE.Vector3();
 
   if (skinned) {
+    root.updateMatrixWorld(true);
     root.traverse((o) => {
-      if (o.isBone) box.expandByPoint(o.getWorldPosition(p));
+      if (!o.isSkinnedMesh || !o.geometry) return;
+      const count = o.geometry.attributes.position.count;
+      const step = Math.max(1, Math.floor(count / 400));
+      for (let i = 0; i < count; i += step) {
+        o.getVertexPosition(i, p);
+        p.applyMatrix4(o.matrixWorld);
+        box.expandByPoint(p);
+      }
     });
     if (box.isEmpty()) box.setFromObject(root);
   } else {

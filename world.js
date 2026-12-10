@@ -12,14 +12,14 @@ export function heightAt(x, z) {
   const plateau = Math.sin(x * 0.4) * 0.045 + Math.cos(z * 0.35) * 0.045;
   const valley =
     -9
-    - smoothstep(15, 32, r) * 6
+    - smoothstep(24, 42, r) * 6
     + Math.sin(x * 0.11) * 1.1
     + Math.cos(z * 0.09) * 0.9
     + Math.sin((x + z) * 0.06) * 1.4;
-  const rim = smoothstep(12.5, 15.0, r);
+  const rim = smoothstep(21, 24.5, r);
   let h = plateau * (1 - rim) + valley * rim;
 
-  const ridge = smoothstep(34, 72, r);
+  const ridge = smoothstep(44, 86, r);
   h += ridge * (11 + 9 * Math.sin(x * 0.075 + 1.1) * Math.cos(z * 0.055 - 0.4));
   return h;
 }
@@ -229,7 +229,7 @@ function waterMaterial(renderer, opts = {}) {
   });
 }
 
-function ribbonGeometry(points, width, renderer) {
+export function ribbonGeometry(points, width) {
   const curve = new THREE.CatmullRomCurve3(points);
   const segs = 120;
   const pos = [];
@@ -268,9 +268,9 @@ function makeWater(scene, renderer) {
 
   // waterfall: pours off the western rim, visible from the approach
   const wfMat = waterMaterial(renderer, { speed: 1.15, tint: 0x8fc4dd, foam: 1.4, vertical: true });
-  const wfGeo = new THREE.PlaneGeometry(3.2, 10.2, 1, 1);
+  const wfGeo = new THREE.PlaneGeometry(3.4, 10.2, 1, 1);
   const waterfall = new THREE.Mesh(wfGeo, wfMat);
-  waterfall.position.set(-13.0, -4.4, 3.2);
+  waterfall.position.set(-21.4, -4.4, 3.2);
   waterfall.rotation.y = 0.38;
   waterfall.rotation.x = 0.05;
   scene.add(waterfall);
@@ -279,12 +279,12 @@ function makeWater(scene, renderer) {
   // stream: from the pool at the base, along the terrace and toward the viewer
   const pts = [];
   const path = [
-    [-13.0, 3.6], [-9.6, 6.2], [-5.0, 9.0], [0.5, 11.6],
-    [7.0, 13.8], [14.0, 15.4], [22.0, 16.2], [30.0, 16.6]
+    [-21.2, 3.6], [-17.6, 6.4], [-12.0, 9.2], [-5.0, 11.6],
+    [3.0, 13.8], [11.0, 15.4], [20.0, 16.2], [30.0, 16.6]
   ];
   for (const [x, z] of path) pts.push(new THREE.Vector3(x, heightAt(x, z) + 0.3, z));
   const streamMat = waterMaterial(renderer, { speed: 0.5, tint: 0x74a9c8, foam: 0.9 });
-  const stream = new THREE.Mesh(ribbonGeometry(pts, 3.6, renderer), streamMat);
+  const stream = new THREE.Mesh(ribbonGeometry(pts, 3.6), streamMat);
   scene.add(stream);
   materials.push(streamMat);
 
@@ -292,24 +292,15 @@ function makeWater(scene, renderer) {
   const poolMat = waterMaterial(renderer, { speed: 0.25, tint: 0x74a9c8, foam: 0.6 });
   const pool = new THREE.Mesh(new THREE.CircleGeometry(3.4, 28), poolMat);
   pool.rotation.x = -Math.PI / 2;
-  pool.position.set(-13.0, heightAt(-13.0, 3.6) + 0.35, 3.6);
+  pool.position.set(-21.4, heightAt(-21.4, 3.6) + 0.35, 3.6);
   scene.add(pool);
   materials.push(poolMat);
 
-  // frozen pond on the plateau (skating)
-  const iceMat = new THREE.MeshStandardMaterial({
-    color: 0x9fc6e0, roughness: 0.15, metalness: 0.1, transparent: true, opacity: 0.85
-  });
-  const pond = new THREE.Mesh(new THREE.CircleGeometry(2.1, 30), iceMat);
-  pond.rotation.x = -Math.PI / 2;
-  pond.position.set(-6.2, 0.03, 7.2);
-  scene.add(pond);
-
   // rock lip under the fall
   const lip = new THREE.Group();
-  lip.add(box(4.8, 1.2, 2.4, M.rock, -12.6, -0.7, 3.2));
-  lip.add(box(2.6, 0.9, 1.5, M.rock, -11.2, -1.0, 1.4));
-  lip.add(box(2.4, 0.8, 1.3, M.rock, -11.4, -1.1, 5.0));
+  lip.add(box(5.2, 1.2, 2.4, M.rock, -21.0, -0.7, 3.2));
+  lip.add(box(2.8, 0.9, 1.5, M.rock, -19.6, -1.0, 1.4));
+  lip.add(box(2.6, 0.8, 1.3, M.rock, -19.8, -1.1, 5.0));
   scene.add(lip);
   bake(lip);
 
@@ -328,8 +319,8 @@ function makeWater(scene, renderer) {
     const sp = new THREE.Sprite(new THREE.SpriteMaterial({
       map: mistTex, transparent: true, depthWrite: false, opacity: 0.3
     }));
-    const baseY = heightAt(-13.0, 3.6) + 0.6;
-    sp.position.set(-13.0 + (Math.random() - 0.5) * 4.6, baseY + Math.random() * 2.5, 3.6 + (Math.random() - 0.5) * 2);
+    const baseY = heightAt(-21.4, 3.6) + 0.6;
+    sp.position.set(-21.4 + (Math.random() - 0.5) * 4.6, baseY + Math.random() * 2.5, 3.6 + (Math.random() - 0.5) * 2);
     sp.scale.setScalar(3 + Math.random() * 3);
     sp.userData = { baseY, offset: Math.random() };
     scene.add(sp);

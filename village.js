@@ -1,8 +1,9 @@
 import * as THREE from "three";
 import {
-  M, box, sphere, gumdrop, candyCane, icingScallops, bake, partMesh, at, canvasTexture
+  M, gumdropMats, box, sphere, gumdrop, candyCane, icingScallops, bake, partMesh, at, canvasTexture
 } from "./assets.js";
 import { HOUSES } from "./story.js";
+import { ribbonGeometry } from "./world.js";
 
 const story = (key) => {
   const s = HOUSES[key];
@@ -275,6 +276,109 @@ function rabbit() {
   return g;
 }
 
+function simpleHuman({ coat, hat, scarf, scale = 1 }) {
+  const g = new THREE.Group();
+  g.add(partMesh([
+    { geo: new THREE.BoxGeometry(0.2, 0.34, 0.24), color: 0x2c2c33, matrix: at(-0.13, 0.17, 0) },
+    { geo: new THREE.BoxGeometry(0.2, 0.34, 0.24), color: 0x2c2c33, matrix: at(0.13, 0.17, 0) },
+    { geo: new THREE.CylinderGeometry(0.26, 0.32, 0.62, 10), color: coat, matrix: at(0, 0.62, 0) },
+    { geo: new THREE.BoxGeometry(0.58, 0.16, 0.34), color: coat, matrix: at(0, 0.94, 0) },
+    { geo: new THREE.TorusGeometry(0.2, 0.06, 6, 12), color: scarf, matrix: at(0, 0.97, 0, Math.PI / 2, 0, 0) },
+    { geo: new THREE.CylinderGeometry(0.075, 0.065, 0.5, 8), color: coat, matrix: at(-0.3, 0.72, 0, 0, 0, 0.18) },
+    { geo: new THREE.CylinderGeometry(0.075, 0.065, 0.5, 8), color: coat, matrix: at(0.3, 0.72, 0, 0, 0, -0.18) },
+    { geo: new THREE.SphereGeometry(0.19, 12, 10), color: SKIN, matrix: at(0, 1.22, 0) },
+    { geo: new THREE.SphereGeometry(0.2, 12, 10), color: HAIR, matrix: at(0, 1.29, -0.02) },
+    { geo: new THREE.ConeGeometry(0.2, 0.3, 10), color: hat, matrix: at(0, 1.46, 0) },
+    { geo: new THREE.SphereGeometry(0.07, 8, 6), color: 0xf7f4ee, matrix: at(0, 1.62, 0) }
+  ]));
+  g.scale.setScalar(scale);
+  return g;
+}
+
+function sheep() {
+  const g = new THREE.Group();
+  g.add(partMesh([
+    { geo: new THREE.SphereGeometry(0.26, 12, 10), color: 0xf2f0ea, matrix: at(0, 0.42, 0, 0, 0, 0, 1.25, 0.9, 1) },
+    { geo: new THREE.SphereGeometry(0.14, 10, 8), color: 0x3d3733, matrix: at(0.3, 0.5, 0) },
+    { geo: new THREE.ConeGeometry(0.05, 0.1, 6), color: 0x3d3733, matrix: at(0.36, 0.62, 0.08, 0, 0, -0.4) },
+    { geo: new THREE.ConeGeometry(0.05, 0.1, 6), color: 0x3d3733, matrix: at(0.36, 0.62, -0.08, 0, 0, -0.4) },
+    { geo: new THREE.BoxGeometry(0.07, 0.28, 0.07), color: 0x3d3733, matrix: at(-0.16, 0.14, 0.13) },
+    { geo: new THREE.BoxGeometry(0.07, 0.28, 0.07), color: 0x3d3733, matrix: at(-0.16, 0.14, -0.13) },
+    { geo: new THREE.BoxGeometry(0.07, 0.28, 0.07), color: 0x3d3733, matrix: at(0.18, 0.14, 0.13) },
+    { geo: new THREE.BoxGeometry(0.07, 0.28, 0.07), color: 0x3d3733, matrix: at(0.18, 0.14, -0.13) }
+  ]));
+  return g;
+}
+
+function cow() {
+  const g = new THREE.Group();
+  g.add(partMesh([
+    { geo: new THREE.CapsuleGeometry(0.3, 0.7, 4, 10), color: 0x5a4030, matrix: at(0, 0.72, 0, 0, 0, Math.PI / 2) },
+    { geo: new THREE.SphereGeometry(0.24, 12, 10), color: 0x6b4c37, matrix: at(0.62, 0.86, 0) },
+    { geo: new THREE.SphereGeometry(0.1, 8, 6), color: 0xd9c3ad, matrix: at(0.82, 0.8, 0) },
+    { geo: new THREE.ConeGeometry(0.05, 0.16, 6), color: 0xd9c3ad, matrix: at(0.6, 1.06, 0.14, 0, 0, 0.3) },
+    { geo: new THREE.ConeGeometry(0.05, 0.16, 6), color: 0xd9c3ad, matrix: at(0.6, 1.06, -0.14, 0, 0, 0.3) },
+    { geo: new THREE.BoxGeometry(0.1, 0.62, 0.1), color: 0x4a3427, matrix: at(-0.34, 0.31, 0.2) },
+    { geo: new THREE.BoxGeometry(0.1, 0.62, 0.1), color: 0x4a3427, matrix: at(-0.34, 0.31, -0.2) },
+    { geo: new THREE.BoxGeometry(0.1, 0.62, 0.1), color: 0x4a3427, matrix: at(0.34, 0.31, 0.2) },
+    { geo: new THREE.BoxGeometry(0.1, 0.62, 0.1), color: 0x4a3427, matrix: at(0.34, 0.31, -0.2) },
+    { geo: new THREE.BoxGeometry(0.24, 0.06, 0.24), color: 0xe8c7a6, matrix: at(0, 0.9, 0.3) }
+  ]));
+  return g;
+}
+
+function pig() {
+  const g = new THREE.Group();
+  g.add(partMesh([
+    { geo: new THREE.SphereGeometry(0.24, 12, 10), color: 0xd48f8f, matrix: at(0, 0.34, 0, 0, 0, 0, 1.3, 0.9, 1) },
+    { geo: new THREE.SphereGeometry(0.15, 10, 8), color: 0xe0a2a2, matrix: at(0.28, 0.4, 0) },
+    { geo: new THREE.CylinderGeometry(0.07, 0.07, 0.06, 8), color: 0xc47e7e, matrix: at(0.42, 0.38, 0, 0, 0, Math.PI / 2) },
+    { geo: new THREE.BoxGeometry(0.06, 0.2, 0.06), color: 0xc47e7e, matrix: at(-0.12, 0.1, 0.1) },
+    { geo: new THREE.BoxGeometry(0.06, 0.2, 0.06), color: 0xc47e7e, matrix: at(-0.12, 0.1, -0.1) },
+    { geo: new THREE.BoxGeometry(0.06, 0.2, 0.06), color: 0xc47e7e, matrix: at(0.14, 0.1, 0.1) },
+    { geo: new THREE.BoxGeometry(0.06, 0.2, 0.06), color: 0xc47e7e, matrix: at(0.14, 0.1, -0.1) }
+  ]));
+  return g;
+}
+
+function chicken() {
+  const g = new THREE.Group();
+  g.add(partMesh([
+    { geo: new THREE.SphereGeometry(0.1, 10, 8), color: 0xf5f2ea, matrix: at(0, 0.16, 0) },
+    { geo: new THREE.SphereGeometry(0.07, 10, 8), color: 0xf5f2ea, matrix: at(0.07, 0.27, 0) },
+    { geo: new THREE.ConeGeometry(0.02, 0.07, 6), color: 0xe0a34a, matrix: at(0.15, 0.26, 0, 0, 0, -Math.PI / 2) },
+    { geo: new THREE.SphereGeometry(0.03, 6, 4), color: 0xc73b3b, matrix: at(0.07, 0.33, 0) },
+    { geo: new THREE.BoxGeometry(0.02, 0.1, 0.02), color: 0xe0a34a, matrix: at(0.02, 0.05, 0.03) },
+    { geo: new THREE.BoxGeometry(0.02, 0.1, 0.02), color: 0xe0a34a, matrix: at(0.02, 0.05, -0.03) }
+  ]));
+  return g;
+}
+
+function reindeer() {
+  const g = new THREE.Group();
+  const parts = [
+    { geo: new THREE.CapsuleGeometry(0.22, 0.6, 4, 10), color: 0x7d5a3c, matrix: at(0, 0.8, 0, 0, 0, Math.PI / 2) },
+    { geo: new THREE.CylinderGeometry(0.11, 0.13, 0.5, 8), color: 0x7d5a3c, matrix: at(0.4, 1.05, 0, 0, 0, -0.5) },
+    { geo: new THREE.SphereGeometry(0.15, 10, 8), color: 0x8a6440, matrix: at(0.58, 1.24, 0) },
+    { geo: new THREE.SphereGeometry(0.06, 8, 6), color: 0xb8342f, matrix: at(0.72, 1.2, 0) },
+    { geo: new THREE.ConeGeometry(0.035, 0.18, 6), color: 0xc9a97c, matrix: at(0.56, 1.44, 0.08, 0.3, 0, 0.1) },
+    { geo: new THREE.ConeGeometry(0.035, 0.18, 6), color: 0xc9a97c, matrix: at(0.56, 1.44, -0.08, -0.3, 0, 0.1) },
+    { geo: new THREE.ConeGeometry(0.03, 0.12, 6), color: 0xc9a97c, matrix: at(0.56, 1.44, 0.2, 0.4, 0, 0.4) },
+    { geo: new THREE.ConeGeometry(0.03, 0.12, 6), color: 0xc9a97c, matrix: at(0.56, 1.44, -0.2, -0.4, 0, 0.4) },
+    { geo: new THREE.TorusGeometry(0.26, 0.03, 6, 14), color: 0xb8342f, matrix: at(0.1, 1.05, 0, 0, 0, Math.PI / 2) }
+  ];
+  for (const [x, z] of [[-0.28, 0.14], [-0.28, -0.14], [0.28, 0.14], [0.28, -0.14]]) {
+    parts.push({ geo: new THREE.BoxGeometry(0.07, 0.55, 0.07), color: 0x6d4c2f, matrix: at(x, 0.28, z) });
+  }
+  g.add(partMesh(parts));
+  return g;
+}
+
+const SKI_PATH = [
+  [-19.0, -1.0], [-17.2, -6.0], [-12.4, -8.2], [-8.6, -5.2],
+  [-8.4, -0.6], [-12.0, 1.6], [-16.4, 1.6]
+];
+
 function buildNPCs(scene) {
   const updates = [];
   const castShadow = (g) => g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
@@ -524,6 +628,204 @@ function buildNPCs(scene) {
       r.position.y = 0.05 + hop * 0.22;
       r.position.x = 1.9 + Math.sin(t * 0.8) * 0.7;
       r.rotation.y = Math.cos(t * 0.8) > 0 ? 0 : Math.PI;
+    });
+  }
+
+  // ---- farm crew ----
+  {
+    const farmer = simpleHuman({ coat: 0x6b7a4a, hat: 0xd8b25a, scarf: 0x8a5733 });
+    scene.add(farmer);
+    updates.push((t) => {
+      const p = (Math.sin(t * 0.28) + 1) / 2;
+      farmer.position.set(13.6 + p * 5.4, Math.abs(Math.sin(t * 5.2)) * 0.03, -3.2);
+      farmer.rotation.y = Math.cos(t * 0.28) > 0 ? Math.PI / 2 : -Math.PI / 2;
+    });
+
+    const shepherd = simpleHuman({ coat: 0x7a5a8a, hat: 0x2c6b4c, scarf: 0xf0c24a });
+    scene.add(shepherd);
+    updates.push((t) => {
+      const a = t * 0.22;
+      shepherd.position.set(17.0 + Math.cos(a) * 1.7, Math.abs(Math.sin(t * 4.6)) * 0.03, 7.6 + Math.sin(a) * 1.5);
+      shepherd.rotation.y = -a;
+    });
+
+    const herd = [];
+    for (let i = 0; i < 4; i++) {
+      const s = sheep();
+      s.scale.setScalar(0.95);
+      scene.add(s);
+      herd.push({ mesh: s, phase: i * 1.7, r: 1.5 + (i % 2) * 0.9 });
+    }
+    updates.push((t) => {
+      herd.forEach((h, i) => {
+        const a = t * 0.16 + h.phase;
+        h.mesh.position.set(17.2 + Math.cos(a) * h.r, 0.02, 7.8 + Math.sin(a) * (h.r * 0.8));
+        h.mesh.rotation.y = -a + Math.PI / 2;
+        h.mesh.position.y = 0.02 + Math.abs(Math.sin(t * 3 + i)) * 0.01;
+      });
+    });
+
+    const moo = cow();
+    moo.position.set(12.9, 0.02, 5.6);
+    moo.rotation.y = 2.4;
+    scene.add(moo);
+    updates.push((t) => {
+      moo.rotation.y = 2.4 + Math.sin(t * 0.3) * 0.15;
+      moo.position.y = 0.02 + Math.abs(Math.sin(t * 0.9)) * 0.01;
+    });
+
+    for (let i = 0; i < 2; i++) {
+      const p = pig();
+      p.scale.setScalar(0.9);
+      p.position.set(11.6 + i * 0.9, 0.02, 3.4 + (i % 2) * 0.8);
+      p.rotation.y = i * 1.9;
+      scene.add(p);
+      updates.push((t) => {
+        p.position.x = 11.6 + i * 0.9 + Math.sin(t * 0.5 + i) * 0.5;
+        p.rotation.y = i * 1.9 + Math.sin(t * 0.5 + i) * 0.3;
+      });
+    }
+
+    for (let i = 0; i < 5; i++) {
+      const c = chicken();
+      c.position.set(13.8 + (i % 3) * 0.7, 0.02, 6.4 + Math.floor(i / 3) * 0.7);
+      scene.add(c);
+      updates.push((t) => {
+        c.rotation.y = i * 1.1 + Math.sin(t * 0.7 + i) * 0.6;
+        c.position.y = 0.02 + Math.max(0, Math.sin(t * 6 + i)) * 0.02;
+      });
+    }
+  }
+
+  // ---- sports ----
+  {
+    const skier = simpleHuman({ coat: 0xb8342f, hat: 0xfdf6ec, scarf: 0x35507f });
+    const skiCurve = new THREE.CatmullRomCurve3(
+      SKI_PATH.map(([x, z]) => new THREE.Vector3(x, 0.06, z)),
+      true
+    );
+    scene.add(skier);
+    updates.push((t) => {
+      const u = (t * 0.035) % 1;
+      const p = skiCurve.getPointAt(u);
+      const tan = skiCurve.getTangentAt(u);
+      skier.position.copy(p);
+      skier.position.y = 0.06 + Math.abs(Math.sin(t * 6)) * 0.01;
+      skier.rotation.y = Math.atan2(tan.x, tan.z);
+      skier.rotation.z = Math.sin(t * 3.4) * 0.12;
+    });
+
+    const skaterA = simpleHuman({ coat: 0x4b6ea8, hat: 0xfdf6ec, scarf: 0xef8fb4, scale: 0.95 });
+    const skaterB = simpleHuman({ coat: 0x8f5f8a, hat: 0xf0c24a, scarf: 0x3f9e63, scale: 0.9 });
+    scene.add(skaterA, skaterB);
+    updates.push((t) => {
+      const a = t * 0.5;
+      skaterA.position.set(-15.4 + Math.cos(a) * 2.9, 0.05, 5.4 + Math.sin(a) * 1.7);
+      skaterA.rotation.y = -a;
+      skaterA.rotation.z = Math.sin(t * 1.7) * 0.1;
+
+      const b = -t * 0.62 + 2;
+      skaterB.position.set(-15.4 + Math.cos(b) * 1.8, 0.05, 5.4 + Math.sin(b) * 1.1);
+      skaterB.rotation.y = -b;
+      skaterB.rotation.z = Math.sin(t * 2.1) * 0.12;
+    });
+
+    // snowball fight: two kids, flying snowballs
+    const kidA = simpleHuman({ coat: 0xb8342f, hat: 0x35507f, scarf: 0xf0c24a, scale: 0.72 });
+    const kidB = simpleHuman({ coat: 0x3f9e63, hat: 0xb8342f, scarf: 0xfdf6ec, scale: 0.72 });
+    scene.add(kidA, kidB);
+
+    const ballCount = 8;
+    const balls = new THREE.InstancedMesh(
+      new THREE.SphereGeometry(0.08, 8, 6),
+      new THREE.MeshStandardMaterial({ color: 0xf4f8ff, roughness: 0.9 }),
+      ballCount
+    );
+    scene.add(balls);
+    const bm = new THREE.Matrix4();
+    const posA = new THREE.Vector3(4.4, 0, 10.4);
+    const posB = new THREE.Vector3(7.0, 0, 10.4);
+
+    updates.push((t) => {
+      kidA.position.set(posA.x, 0, posA.z);
+      kidA.rotation.y = Math.PI / 2;
+      kidB.position.set(posB.x, 0, posB.z);
+      kidB.rotation.y = -Math.PI / 2;
+      const throwPhase = Math.sin(t * 2.2);
+      kidA.rotation.x = throwPhase > 0.6 ? -0.25 : 0;
+      kidB.rotation.x = throwPhase < -0.6 ? -0.25 : 0;
+
+      for (let i = 0; i < ballCount; i++) {
+        const u = (t * 0.55 + i / ballCount) % 1;
+        const from = i % 2 === 0 ? posA : posB;
+        const to = i % 2 === 0 ? posB : posA;
+        const x = from.x + (to.x - from.x) * u;
+        const z = from.z + (to.z - from.z) * u;
+        const y = 0.9 + Math.sin(u * Math.PI) * 1.1;
+        bm.makeTranslation(x, y, z);
+        balls.setMatrixAt(i, bm);
+      }
+      balls.instanceMatrix.needsUpdate = true;
+    });
+
+    // snowman builders
+    const builderA = simpleHuman({ coat: 0x6f8fb8, hat: 0xef8fb4, scarf: 0xfdf6ec, scale: 0.7 });
+    const builderB = simpleHuman({ coat: 0xd8b25a, hat: 0x3f9e63, scarf: 0xb8342f, scale: 0.7 });
+    builderA.position.set(-9.9, 0, 11.0);
+    builderA.rotation.y = 1.9;
+    builderB.position.set(-8.7, 0, 11.6);
+    builderB.rotation.y = -1.5;
+    scene.add(builderA, builderB);
+    updates.push((t) => {
+      const s = Math.sin(t * 2.6);
+      builderA.rotation.x = s * 0.18;
+      builderB.rotation.x = -s * 0.18;
+      builderA.position.y = Math.max(0, s) * 0.03;
+      builderB.position.y = Math.max(0, -s) * 0.03;
+    });
+
+    // kids running
+    const runnerA = simpleHuman({ coat: 0x35507f, hat: 0xf0c24a, scarf: 0xb8342f, scale: 0.7 });
+    const runnerB = simpleHuman({ coat: 0xef8fb4, hat: 0x6f8fb8, scarf: 0xfdf6ec, scale: 0.68 });
+    scene.add(runnerA, runnerB);
+    updates.push((t) => {
+      const a = t * 0.9;
+      runnerA.position.set(8.6 + Math.cos(a) * 2.4, Math.abs(Math.sin(t * 9)) * 0.05, 5.6 + Math.sin(a) * 1.8);
+      runnerA.rotation.y = -a + Math.PI / 2;
+      const b = a + 2.4;
+      runnerB.position.set(8.6 + Math.cos(b) * 2.4, Math.abs(Math.sin(t * 9 + 1)) * 0.05, 5.6 + Math.sin(b) * 1.8);
+      runnerB.rotation.y = -b + Math.PI / 2;
+    });
+
+    // carolers by the gate
+    const carolers = [];
+    for (let i = 0; i < 3; i++) {
+      const c = simpleHuman({
+        coat: [0x8a5a3c, 0x2c6b4c, 0x4b6ea8][i],
+        hat: [0xfdf6ec, 0xf0c24a, 0xef8fb4][i],
+        scarf: [0xb8342f, 0xfdf6ec, 0x3f9e63][i],
+        scale: 0.92
+      });
+      c.position.set(2.2 + (i - 1) * 0.7, 0, 5.2);
+      c.rotation.y = Math.PI + (i - 1) * 0.12;
+      scene.add(c);
+      carolers.push(c);
+    }
+    updates.push((t) => {
+      carolers.forEach((c, i) => {
+        c.rotation.z = Math.sin(t * 1.1 + i * 0.7) * 0.06;
+        c.position.y = Math.abs(Math.sin(t * 1.1 + i * 0.7)) * 0.02;
+      });
+    });
+
+    // reindeer by the sleigh
+    const deer2 = reindeer();
+    deer2.position.set(8.4, 0.02, 9.6);
+    deer2.rotation.y = -1.9;
+    scene.add(deer2);
+    updates.push((t) => {
+      deer2.rotation.y = -1.9 + Math.sin(t * 0.4) * 0.12;
+      deer2.position.y = 0.02 + Math.abs(Math.sin(t * 1.3)) * 0.01;
     });
   }
 
@@ -831,6 +1133,333 @@ export function makeVillage(scene) {
         smoke.push(s);
       }
     }
+  }
+
+  /* ---------- farm ---------- */
+  {
+    const farm = new THREE.Group();
+
+    // barn
+    const barn = new THREE.Group();
+    const bw = 4.8, bd = 3.6, bh = 2.6, br = 2.0;
+    barn.add(box(bw, bh, bd, M.dough, 0, bh / 2, 0));
+    barn.add(box(bw + 0.2, 0.24, bd + 0.2, M.icing, 0, 0.12, 0));
+    const slabLen = Math.sqrt((bw / 2) ** 2 + br ** 2) + 0.3;
+    const angle = Math.atan2(br, bw / 2);
+    for (const side of [-1, 1]) {
+      const slab = box(slabLen, 0.22, bd + 0.6, M.icing, (side * bw) / 4, bh + br / 2, 0);
+      slab.rotation.z = side * -angle;
+      barn.add(slab);
+      const cap = box(slabLen * 0.95, 0.12, bd + 0.54, M.snow, (side * bw) / 4, bh + br / 2 + 0.15, 0);
+      cap.rotation.z = side * -angle;
+      barn.add(cap);
+    }
+    const gable = new THREE.Shape();
+    gable.moveTo(-bw / 2, 0);
+    gable.lineTo(bw / 2, 0);
+    gable.lineTo(0, br);
+    gable.closePath();
+    const gGeo = new THREE.ExtrudeGeometry(gable, { depth: 0.1, bevelEnabled: false });
+    for (const side of [-1, 1]) {
+      const m = new THREE.Mesh(gGeo, M.doughDark);
+      m.position.set(0, bh, side * (bd / 2));
+      barn.add(m);
+    }
+    barn.add(box(2.2, 1.7, 0.14, M.chocolate, 0, 0.85, bd / 2 + 0.03));
+    barn.add(box(1.0, 0.9, 0.14, M.chocolate, 0, bh + 0.35, bd / 2 + 0.03));
+    barn.add(box(1.6, 0.1, 0.2, M.icing, 0, 1.75, bd / 2 + 0.06));
+    barn.add(box(0.1, 0.9, 0.2, M.icing, 0, 1.35, bd / 2 + 0.06));
+    for (const side of [-1, 1]) {
+      barn.add(box(0.72, 0.62, 0.08, M.icingPink, side * 1.55, bh * 0.62, bd / 2 + 0.02));
+      barn.add(box(0.52, 0.44, 0.05, M.glow, side * 1.55, bh * 0.62, bd / 2 + 0.06));
+    }
+    const vane = candyCane(0.9, 0.05);
+    vane.position.set(0, bh + br - 0.1, 0);
+    barn.add(vane);
+    barn.position.set(16.2, 0, 2.2);
+    barn.rotation.y = -0.38;
+    farm.add(barn);
+
+    // silo
+    const silo = new THREE.Group();
+    silo.add(new THREE.Mesh(new THREE.CylinderGeometry(1.0, 1.1, 4.2, 18), M.icing).translateY(2.1));
+    silo.add(new THREE.Mesh(new THREE.SphereGeometry(1.0, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2), M.icing).translateY(4.2));
+    silo.add(new THREE.Mesh(new THREE.CylinderGeometry(1.06, 1.06, 0.16, 18), M.candy).translateY(3.2));
+    silo.add(new THREE.Mesh(new THREE.SphereGeometry(1.05, 18, 8, 0, Math.PI * 2, 0, Math.PI / 2.4), M.snow).translateY(4.35));
+    silo.position.set(19.2, 0, 0.6);
+    farm.add(silo);
+
+    // field: soil rows + crops
+    const soil = new THREE.MeshStandardMaterial({ color: 0x3a2a20, roughness: 1 });
+    for (let r = 0; r < 5; r++) {
+      farm.add(box(6.4, 0.1, 0.5, soil, 15.4, 0.05, -3.6 + r * 0.85));
+      for (let i = 0; i < 9; i++) {
+        const x = 12.6 + i * 0.7;
+        const z = -3.6 + r * 0.85;
+        const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.04, 0.5, 5), M.tree);
+        stem.position.set(x, 0.3, z);
+        farm.add(stem);
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.13, 8, 6), gumdropMats[(i + r) % gumdropMats.length]);
+        head.position.set(x, 0.6, z);
+        farm.add(head);
+      }
+    }
+
+    // field fence
+    for (const [x, z, len, rot] of [
+      [15.4, -4.3, 6.6, 0], [15.4, -0.1, 6.6, 0], [12.1, -2.2, 4.2, Math.PI / 2], [18.7, -2.2, 4.2, Math.PI / 2]
+    ]) {
+      const f = new THREE.Group();
+      const posts = Math.max(2, Math.round(len / 0.9));
+      for (let i = 0; i < posts; i++) {
+        const px = -len / 2 + (i * len) / (posts - 1);
+        f.add(box(0.09, 0.7, 0.09, M.chocolate, px, 0.35, 0));
+      }
+      for (const y of [0.3, 0.55]) f.add(box(len, 0.06, 0.05, M.chocolate, 0, y, 0));
+      f.position.set(x, 0, z);
+      f.rotation.y = rot;
+      farm.add(f);
+    }
+
+    // hay bales + trough + barrel
+    for (let i = 0; i < 3; i++) {
+      const hay = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.8, 12), M.gold);
+      hay.rotation.z = Math.PI / 2;
+      hay.position.set(14.2 + i * 0.9, 0.34, 0.9);
+      farm.add(hay);
+    }
+    farm.add(box(1.6, 0.4, 0.6, M.doughDark, 15.6, 0.2, 6.2));
+    farm.add(box(1.3, 0.12, 0.4, M.snow, 15.6, 0.36, 6.2));
+    const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.7, 12), M.chocolate);
+    barrel.position.set(13.4, 0.35, 1.6);
+    farm.add(barrel);
+    const coop = new THREE.Group();
+    coop.add(box(1.5, 1.0, 1.1, M.dough, 0, 0.5, 0));
+    coop.add(box(1.7, 0.18, 1.3, M.icing, 0, 1.06, 0));
+    coop.add(box(0.5, 0.5, 0.06, M.chocolate, 0, 0.3, 0.56));
+    coop.position.set(13.2, 0, 8.2);
+    coop.rotation.y = 0.3;
+    farm.add(coop);
+
+    scene.add(farm);
+    bake(farm);
+  }
+
+  /* ---------- sports grounds ---------- */
+  {
+    const sports = new THREE.Group();
+
+    // ice rink
+    const iceMat = new THREE.MeshStandardMaterial({
+      color: 0xa9cfe6, roughness: 0.12, metalness: 0.12, transparent: true, opacity: 0.9
+    });
+    const rink = new THREE.Mesh(new THREE.CircleGeometry(1, 44), iceMat);
+    rink.rotation.x = -Math.PI / 2;
+    rink.scale.set(3.6, 2.2, 1);
+    rink.position.set(-15.4, 0.035, 5.4);
+    sports.add(rink);
+
+    // rink border logs
+    const border = new THREE.Group();
+    const segs = 26;
+    for (let i = 0; i < segs; i++) {
+      const a = (i / segs) * Math.PI * 2;
+      const x = -15.4 + Math.cos(a) * 3.6;
+      const z = 5.4 + Math.sin(a) * 2.2;
+      const post = box(0.1, 0.34, 0.1, M.chocolate, x, 0.17, z);
+      post.rotation.y = -a;
+      border.add(post);
+    }
+    sports.add(border);
+
+    // ski track (ice ribbon loop)
+    const loopPts = SKI_PATH.map(([x, z]) => new THREE.Vector3(x, 0.045, z));
+    loopPts.push(loopPts[0].clone());
+    const trackMat = new THREE.MeshStandardMaterial({
+      color: 0x9dc4de, roughness: 0.2, metalness: 0.1, transparent: true, opacity: 0.8
+    });
+    const track = new THREE.Mesh(ribbonGeometry(loopPts, 2.2), trackMat);
+    sports.add(track);
+
+    // gates along the ski track
+    const gates = new THREE.Group();
+    SKI_PATH.forEach(([x, z], i) => {
+      const g = candyCane(1.1, 0.06);
+      g.position.set(x, 0, z + 0.7);
+      gates.add(g);
+      const g2 = candyCane(1.1, 0.06);
+      g2.position.set(x, 0, z - 0.7);
+      gates.add(g2);
+      gates.add(box(1.5, 0.18, 0.03, i % 2 ? M.giftRed : M.giftBlue, x, 1.0, z));
+    });
+    sports.add(gates);
+
+    // snowman workshop: two snowmen in progress
+    for (const [x, z, scale, complete] of [[-10.0, 11.2, 0.85, true], [-8.4, 12.2, 0.6, false]]) {
+      const sm = new THREE.Group();
+      sm.add(sphere(0.62 * scale, M.snow, 0, 0.6 * scale, 0, 14));
+      sm.add(sphere(0.45 * scale, M.snow, 0, 1.42 * scale, 0, 12));
+      if (complete) {
+        sm.add(sphere(0.3 * scale, M.snow, 0, 2.0 * scale, 0, 12));
+        sm.add(sphere(0.05, M.chocolate, -0.1, 2.05, 0.26, 8));
+        sm.add(sphere(0.05, M.chocolate, 0.1, 2.05, 0.26, 8));
+        const nose = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.24, 6), M.giftRed);
+        nose.rotation.x = Math.PI / 2;
+        nose.position.set(0, 2.0, 0.34);
+        sm.add(nose);
+      } else {
+        sm.add(box(0.3, 0.12, 0.3, M.giftRed, 0.5, 0.06, 0.3));
+      }
+      sm.position.set(x, 0, z);
+      sm.rotation.y = 0.6;
+      sports.add(sm);
+    }
+    const snowPile = sphere(0.9, M.snow, -9.2, 0.18, 12.6, 12);
+    snowPile.scale.set(1, 0.3, 1);
+    sports.add(snowPile);
+
+    // snow fort near the snowball fight
+    for (let i = 0; i < 4; i++) {
+      sports.add(box(0.5, 0.34, 0.4, M.snow, 4.0 + i * 0.52, 0.17, 11.3));
+      sports.add(box(0.5, 0.3, 0.4, M.snow, 4.0 + i * 0.52, 0.48, 11.3));
+    }
+    for (let i = 0; i < 3; i++) {
+      sports.add(box(0.5, 0.34, 0.4, M.snow, 6.9 + i * 0.52, 0.17, 9.6));
+      sports.add(box(0.5, 0.3, 0.4, M.snow, 6.9 + i * 0.52, 0.48, 9.6));
+    }
+
+    scene.add(sports);
+    bake(sports);
+    sports.traverse((o) => { if (o.isMesh) o.castShadow = false; });
+  }
+
+  /* ---------- christmas dressing ---------- */
+  {
+    const decor = new THREE.Group();
+
+    // extra decorated trees
+    const extraTrees = new THREE.Group();
+    const treeSpots = [
+      [-19.2, 9.4, 1.0], [19.4, 8.6, 0.95], [11.6, -12.2, 0.9],
+      [-12.4, -12.6, 0.85], [0.4, -14.6, 0.9], [20.2, -5.2, 0.8], [-20.4, -5.6, 0.85]
+    ];
+    for (const [x, z, s] of treeSpots) extraTrees.add(treeGroup(x, z, s));
+    scene.add(extraTrees);
+    bake(extraTrees);
+
+    const lightPositions = [];
+    for (const [x, z, s] of treeSpots) {
+      for (let i = 0; i < 18; i++) {
+        const t = i / 18;
+        const radius = (2.3 * (1 - t) + 0.3) * s;
+        const a = t * Math.PI * 9 + x;
+        lightPositions.push([
+          x + Math.cos(a) * radius,
+          (0.8 + t * 4.4) * s,
+          z + Math.sin(a) * radius
+        ]);
+      }
+    }
+    const lights = new THREE.InstancedMesh(
+      new THREE.SphereGeometry(0.075, 6, 5),
+      new THREE.MeshBasicMaterial(),
+      lightPositions.length
+    );
+    const lc = new THREE.Color();
+    const lm = new THREE.Matrix4();
+    lightPositions.forEach(([x, y, z], i) => {
+      lm.makeTranslation(x, y, z);
+      lights.setMatrixAt(i, lm);
+      lc.setHex(i % 3 === 0 ? 0xffd27a : i % 3 === 1 ? 0xff7b7b : 0x8fd6ff);
+      lights.setColorAt(i, lc);
+    });
+    lights.instanceMatrix.needsUpdate = true;
+    scene.add(lights);
+
+    // garlands between the lamps and the plaza
+    const garland = new THREE.Group();
+    const strands = [
+      [[-3.4, 2.6, 4.6], [0, 3.4, 4.0], [3.4, 2.6, 4.6]],
+      [[-3.4, 2.6, -3.6], [0, 3.2, -4.2], [3.4, 2.6, -3.6]],
+      [[-3.4, 2.6, 4.6], [-4.4, 2.9, 0.4], [-3.4, 2.6, -3.6]],
+      [[3.4, 2.6, 4.6], [4.4, 2.9, 0.4], [3.4, 2.6, -3.6]]
+    ];
+    const bulbPositions = [];
+    for (const pts of strands) {
+      const curve = new THREE.CatmullRomCurve3(pts.map(([x, y, z]) => new THREE.Vector3(x, y, z)));
+      const tube = new THREE.Mesh(
+        new THREE.TubeGeometry(curve, 16, 0.035, 5, false),
+        M.tree
+      );
+      garland.add(tube);
+      for (let i = 1; i < 10; i++) {
+        const p = curve.getPointAt(i / 10);
+        bulbPositions.push([p.x, p.y - 0.08, p.z]);
+      }
+    }
+    scene.add(garland);
+    bake(garland);
+
+    const bulbs = new THREE.InstancedMesh(
+      new THREE.SphereGeometry(0.06, 6, 5),
+      new THREE.MeshBasicMaterial(),
+      bulbPositions.length
+    );
+    bulbPositions.forEach(([x, y, z], i) => {
+      lm.makeTranslation(x, y, z);
+      bulbs.setMatrixAt(i, lm);
+      lc.setHex(i % 2 ? 0xffd27a : 0xffb0b0);
+      bulbs.setColorAt(i, lc);
+    });
+    bulbs.instanceMatrix.needsUpdate = true;
+    scene.add(bulbs);
+
+    // wreaths on the lamps
+    for (const [x, z] of [[-3.4, 4.6], [3.4, 4.6], [-3.4, -3.6], [3.4, -3.6]]) {
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.06, 8, 16), M.tree);
+      ring.position.set(x, 1.9, z + 0.12);
+      decor.add(ring);
+      decor.add(sphere(0.06, M.candy, x, 2.1, z + 0.14, 8));
+    }
+
+    // gift pile by the plaza
+    const giftSpots = [
+      [-1.2, 0.34, 2.6, M.giftRed], [-0.7, 0.26, 3.0, M.giftGreen],
+      [-1.0, 0.24, 2.2, M.giftBlue], [1.0, 0.3, 3.0, M.giftRed],
+      [0.4, 0.22, 2.6, M.giftGreen]
+    ];
+    for (const [x, s, z, mat] of giftSpots) {
+      decor.add(box(s * 2, s * 2, s * 2, mat, x, s, z));
+      decor.add(box(s * 2.06, s * 0.32, s * 2.06, M.icing, x, s, z));
+      decor.add(box(s * 0.28, s * 2.04, s * 2.06, M.icing, x, s, z));
+    }
+
+    // sleigh
+    const sleigh = new THREE.Group();
+    sleigh.add(box(1.5, 0.1, 0.7, M.giftRed, 0, 0.42, 0));
+    sleigh.add(box(1.5, 0.4, 0.1, M.giftRed, 0, 0.6, 0.35));
+    sleigh.add(box(1.5, 0.4, 0.1, M.giftRed, 0, 0.6, -0.35));
+    for (const side of [-1, 1]) {
+      sleigh.add(box(1.7, 0.06, 0.06, M.gold, 0, 0.16, side * 0.34));
+      sleigh.add(box(0.06, 0.24, 0.06, M.gold, 0.8, 0.28, side * 0.34));
+      sleigh.add(box(0.06, 0.24, 0.06, M.gold, -0.8, 0.28, side * 0.34));
+    }
+    sleigh.position.set(7.4, 0, 10.2);
+    sleigh.rotation.y = -1.1;
+    decor.add(sleigh);
+
+    // candy cane path lining
+    for (let i = 0; i < 7; i++) {
+      const z = 8.0 - i * 1.15;
+      for (const side of [-1, 1]) {
+        const cane = candyCane(0.85, 0.055);
+        cane.position.set(side * 1.5, 0, z);
+        decor.add(cane);
+      }
+    }
+
+    scene.add(decor);
+    bake(decor);
   }
 
   const npcUpdates = buildNPCs(scene);

@@ -318,5 +318,5 @@ function animate() {
 }
 
 renderer.shadowMap.needsUpdate = true;
-window.__village = { renderer, scene, camera, village, world, audio };
+window.__village = { renderer, scene, camera, village, world, audio, THREE };
 animate();

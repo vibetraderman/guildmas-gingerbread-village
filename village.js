@@ -4,7 +4,6 @@ import {
 } from "./assets.js";
 import { HOUSES } from "./story.js";
 import { ribbonGeometry } from "./world.js";
-import { instance } from "./models.js";
 
 const story = (key) => {
   const s = HOUSES[key];
@@ -1119,10 +1118,10 @@ function buildNPCs(scene, assets = {}, model = () => null) {
 
 /* ---------------- village assembly ---------------- */
 
-export function makeVillage(scene, assets = {}) {
+export function makeVillage(scene, assets = {}, spawn = () => null) {
   const pickables = [];
   const campFires = [];
-  const model = (key, height, y = 0) => (assets[key] ? instance(assets[key], height, y) : null);
+  const model = (key, height, y = 0) => (assets[key] ? spawn(assets[key], height, y) : null);
 
   const houseDefs = [
     { key: "bakery", x: -15.0, z: -9.0 },
@@ -1644,7 +1643,7 @@ export function makeVillage(scene, assets = {}) {
     }
     for (const [x, z, s] of treeSpots) {
       if (assets.trees && assets.trees.length) {
-        const t = instance(assets.trees[Math.floor(Math.random() * assets.trees.length)], 6.2 * s);
+        const t = spawn(assets.trees[Math.floor(Math.random() * assets.trees.length)], 6.2 * s);
         t.position.set(x, 0, z);
         t.rotation.y = Math.random() * Math.PI * 2;
         scene.add(t);

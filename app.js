@@ -4,7 +4,7 @@ import { makeWorld } from "./world.js";
 import { makeVillage } from "./village.js";
 import { VillageAudio } from "./audio.js";
 import { VILLAGE } from "./story.js";
-import { loadAssets } from "./models.js";
+import { loadAssets, instance as spawnModel } from "./models.js?v=3";
 
 const canvas = document.getElementById("scene");
 const card = document.getElementById("card");
@@ -89,7 +89,7 @@ scene.add(warmFill);
 
 const world = makeWorld(scene, renderer);
 const assets = await loadAssets();
-const village = makeVillage(scene, assets);
+const village = makeVillage(scene, assets, spawnModel);
 
 /* ---------- snow ---------- */
 

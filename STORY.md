@@ -37,8 +37,8 @@ Six workshops keep the last stretch of the gift run moving. A stream leaves the 
 
 ## Residents (NPCs)
 
-Humans: baker (carrying a tray), icing piper, postmaster, skater on the rink, woodcutter, child with a sled, lamplighter, innkeeper sweeping, farmer walking the rows, shepherd, two skiers, two snowball throwers, two snowman builders, two kids running, three carolers.
-Pets and livestock: two dogs (one follows the sled, one works the farm), four cats, eight sheep, two cows, four pigs, ten chickens, a reindeer.
+Humans: baker (carrying a tray), icing piper, postmaster, skater on the rink, woodcutter, child with a sled, lamplighter, innkeeper sweeping, farmer, shepherd, skier, two skaters, two snowball throwers, two snowman builders, two kids running, three carolers, musician, two dancers, stall vendor, two farmhands, shoveler, two hockey players, sledder, sleigh driver.
+Pets and livestock: two dogs (one follows the sled, one works the farm), four cats, eight sheep, two cows, four pigs, ten chickens, two horses, a reindeer.
 Birds: two perched (arch, bakery roof), two circling the peak.
 Others: deer at the treeline, rabbit between the bushes.
 
@@ -48,8 +48,8 @@ Each resident is doing one small, repeatable job. Nobody waits for the player; t
 
 | Zone | What is there |
 |---|---|
-| Plaza | lit tree, gift pile, garlands between the lamps, candy-cane path |
-| East farm | barn, silo, five crop rows, fenced field, hay bales, trough, barrel, coop |
+| Plaza | lit tree, festival stalls, bunting, brazier, stage, gift pile, garlands, candy-cane path |
+| East farm | barn, silo, two crop patches, scarecrow, fenced field, hay bales, trough, barrel, coop |
 | West sports | ice rink with two skaters, ice-ski loop with gates and a skier, snowman workshop |
 | South play | snowball fight between two forts, running kids, sleigh and reindeer |
 | Rim | waterfall off the western edge, stream on the terrace below |

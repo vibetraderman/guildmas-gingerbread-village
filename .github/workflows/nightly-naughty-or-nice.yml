@@ -1,0 +1,39 @@
+name: Naughty or Nice sweep
+
+on:
+  schedule:
+    - cron: "0 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  sweep:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Scan the village
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          {
+            echo "# Naughty or Nice — $(date -u +%F)"
+            echo
+            echo "## Naughty (TODO / FIXME / HACK)"
+            if grep -rInE "TODO|FIXME|HACK" --include="*.js" --include="*.css" --include="*.html" --include="*.md" . | grep -v node_modules; then :; else echo "- none"; fi | sed 's/^/- /'
+            echo
+            echo "## Nice"
+            echo "- files tracked: $(git ls-files | wc -l)"
+            echo "- houses built: $(grep -c '^makeHouse({' app.js || true)"
+            echo "- snowflakes: $(grep -oE 'SNOW_COUNT = [0-9]+' app.js | head -1 || true)"
+            echo "- last commit: $(git log -1 --pretty='%h %s')"
+          } > out/naughty-or-nice.md
+          cat out/naughty-or-nice.md
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: naughty-or-nice
+          path: out/naughty-or-nice.md
+          retention-days: 14

@@ -22,6 +22,8 @@ An interactive 3D gingerbread village on a mountain peak, built for **Stop O** o
 - Sports: ice rink with skaters and a hockey net, ice-ski loop with gates, snowman workshop, snowball forts, sledding ramp
 - Festival: market stalls, bunting, brazier, stage, musician, dancers, vendor
 - Christmas: eight decorated trees, garlands, wreaths, gift pile, sleigh ride with a horse, candy-cane path
+- Travel: bridge to a wooded outcrop, watchtower, helipad with a helicopter
+- Camps: two fires with tents, log seats and campers
 - Eight human NPCs, two dogs, four cats, eight sheep, two cows, four pigs, ten chickens, eight birds, two deer and two rabbits, all doing small jobs
 - Click or tap any house for its story
 - `The village` button opens the charter

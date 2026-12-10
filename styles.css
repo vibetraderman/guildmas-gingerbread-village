@@ -1,9 +1,11 @@
 :root {
   --ink: #fdf3e3;
-  --ink-dim: #cbb9a3;
-  --dough: #a9683c;
-  --card: rgba(28, 17, 12, 0.82);
+  --ink-dim: #c9b8a2;
+  --card: rgba(24, 14, 10, 0.84);
   --line: rgba(253, 243, 227, 0.18);
+  --gold: #f2c879;
+  --display: "Cinzel Decorative", "Trajan Pro", Georgia, serif;
+  --body: "Alegreya Sans", ui-rounded, "Segoe UI", system-ui, sans-serif;
 }
 
 * { box-sizing: border-box; }
@@ -14,7 +16,7 @@ html, body {
   overflow: hidden;
   background: #070b16;
   color: var(--ink);
-  font-family: ui-rounded, "Segoe UI", system-ui, -apple-system, sans-serif;
+  font-family: var(--body);
   -webkit-font-smoothing: antialiased;
 }
 
@@ -45,73 +47,96 @@ body::after {
 }
 
 .hud-top {
-  top: clamp(16px, 4vw, 40px);
-  left: clamp(16px, 4vw, 40px);
-  max-width: min(30rem, 80vw);
-  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.55);
+  top: clamp(14px, 3.4vw, 34px);
+  left: clamp(16px, 3.6vw, 36px);
+  max-width: min(34rem, 82vw);
+  text-shadow: 0 2px 22px rgba(0, 0, 0, 0.6);
 }
 
 .eyebrow {
-  margin: 0 0 6px;
-  font-size: 0.72rem;
-  letter-spacing: 0.16em;
+  margin: 0 0 4px;
+  font-family: var(--display);
+  font-size: 0.62rem;
+  letter-spacing: 0.34em;
   text-transform: uppercase;
-  color: var(--ink-dim);
+  color: var(--gold);
+  opacity: 0.85;
 }
 
 h1 {
   margin: 0;
-  font-size: clamp(1.7rem, 5vw, 3rem);
-  line-height: 1.02;
-  letter-spacing: -0.02em;
-}
-
-.sub {
-  margin: 8px 0 0;
-  font-size: clamp(0.82rem, 1.6vw, 0.95rem);
-  color: var(--ink-dim);
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: clamp(1.5rem, 4.4vw, 2.7rem);
+  line-height: 1.06;
+  letter-spacing: 0.01em;
+  color: #fff6e6;
 }
 
 .hud-controls {
-  top: clamp(16px, 4vw, 40px);
-  right: clamp(16px, 4vw, 40px);
+  top: clamp(14px, 3.4vw, 34px);
+  right: clamp(14px, 3.6vw, 36px);
   display: flex;
   gap: 8px;
   pointer-events: auto;
 }
 
 .hud-controls button {
-  font: inherit;
-  font-size: 0.8rem;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  padding: 0;
   color: var(--ink);
-  background: rgba(28, 17, 12, 0.6);
+  background: rgba(24, 14, 10, 0.55);
   border: 1px solid var(--line);
-  border-radius: 999px;
-  padding: 8px 14px;
+  border-radius: 50%;
   cursor: pointer;
   backdrop-filter: blur(10px);
-  transition: background 0.15s ease, border-color 0.15s ease;
+  transition: background 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
 }
 
-.hud-controls button:hover { background: rgba(60, 36, 24, 0.75); border-color: rgba(253, 243, 227, 0.35); }
-.hud-controls button:focus-visible { outline: 2px solid #f7c873; outline-offset: 2px; }
+.hud-controls button:hover {
+  background: rgba(58, 34, 22, 0.75);
+  border-color: rgba(253, 243, 227, 0.36);
+  transform: translateY(-1px);
+}
+
+.hud-controls button:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+
+.hud-controls svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+#btn-sound .icon-off { display: none; }
+#btn-sound[aria-pressed="true"] .icon-on { display: none; }
+#btn-sound[aria-pressed="true"] .icon-off { display: block; }
+#btn-snow[aria-pressed="false"] svg { opacity: 0.42; }
 
 .hud-foot {
-  bottom: clamp(12px, 3vw, 24px);
-  left: clamp(16px, 4vw, 40px);
-  right: clamp(16px, 4vw, 40px);
+  bottom: clamp(10px, 2.6vw, 22px);
+  left: clamp(16px, 3.6vw, 36px);
+  right: clamp(16px, 3.6vw, 36px);
   display: flex;
   justify-content: space-between;
   gap: 16px;
-  font-size: 0.72rem;
+  font-size: 0.66rem;
+  letter-spacing: 0.04em;
   color: var(--ink-dim);
+  opacity: 0.8;
 }
 
 .card {
   position: fixed;
   z-index: 3;
   left: 50%;
-  bottom: clamp(56px, 9vh, 96px);
+  bottom: clamp(52px, 8vh, 92px);
   transform: translateX(-50%);
   width: min(26rem, calc(100vw - 32px));
   padding: 18px 20px 20px;
@@ -146,22 +171,36 @@ h1 {
 .card-close:hover { color: var(--ink); background: rgba(253, 243, 227, 0.08); }
 
 .card-kicker {
-  margin: 0 0 4px;
-  font-size: 0.68rem;
-  letter-spacing: 0.14em;
+  margin: 0 0 6px;
+  font-size: 0.62rem;
+  letter-spacing: 0.22em;
   text-transform: uppercase;
-  color: #f7c873;
+  color: var(--gold);
 }
 
-.card h2 { margin: 0 0 6px; font-size: 1.12rem; }
-.card p { margin: 0; font-size: 0.86rem; line-height: 1.45; color: var(--ink-dim); }
+.card h2 {
+  margin: 0 0 6px;
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 1.06rem;
+  letter-spacing: 0.01em;
+}
+
+.card p { margin: 0; font-size: 0.88rem; line-height: 1.5; color: var(--ink-dim); }
 
 .card-keeper {
   margin: 0 0 8px;
-  font-size: 0.72rem;
-  letter-spacing: 0.08em;
+  font-size: 0.66rem;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: #f7c873;
+  color: var(--gold);
+}
+
+@media (max-width: 520px) {
+  .hud-controls { gap: 6px; }
+  .hud-controls button { width: 38px; height: 38px; }
+  .hud-controls svg { width: 18px; height: 18px; }
+  .hint { display: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {

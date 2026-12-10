@@ -6,6 +6,9 @@
   <title>Gingerbread Village · 12 Days of Guildmas</title>
   <meta name="description" content="A little gingerbread village on a mountain peak, built for Stop O of Factory's 12 Days of Guildmas. Unofficial fan project." />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8D%AA%3C/text%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700&family=Alegreya+Sans:wght@400;500&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="./styles.css" />
   <script type="importmap">
     {
@@ -20,16 +23,24 @@
   <canvas id="scene" aria-label="Interactive 3D gingerbread village on a mountain peak"></canvas>
 
   <header class="hud hud-top">
-    <p class="eyebrow">12 Days of Guildmas · Stop O</p>
+    <p class="eyebrow">Stop O</p>
     <h1>Gingerbread Village</h1>
-    <p class="sub">Outpost 6 · Kettlefall Peak. Drag to look around, click a house.</p>
   </header>
 
-  <div class="hud hud-controls">
-    <button id="btn-about" type="button">The village</button>
-    <button id="btn-snow" type="button" aria-pressed="true">Snow: on</button>
-    <button id="btn-sound" type="button" aria-pressed="false">Sound: off</button>
-    <button id="btn-reset" type="button">Reset view</button>
+  <div class="hud hud-controls" role="toolbar" aria-label="Village controls">
+    <button id="btn-about" type="button" title="The village" aria-label="The village">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6"/><circle cx="12" cy="7.6" r="1.1" fill="currentColor" stroke="none"/></svg>
+    </button>
+    <button id="btn-snow" type="button" title="Snow" aria-label="Snow" aria-pressed="true">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M4.2 7.5l15.6 9M19.8 7.5l-15.6 9"/><path d="M12 6.6l-2.2-2.2M12 6.6l2.2-2.2M12 17.4l-2.2 2.2M12 17.4l2.2 2.2"/></svg>
+    </button>
+    <button id="btn-sound" type="button" title="Sound" aria-label="Sound" aria-pressed="false">
+      <svg class="icon-on" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h3l5 4V5L7 9H4z"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12"/></svg>
+      <svg class="icon-off" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h3l5 4V5L7 9H4z"/><path d="M16.5 9.5l4 5M20.5 9.5l-4 5"/></svg>
+    </button>
+    <button id="btn-reset" type="button" title="Reset view" aria-label="Reset view">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5v5l3 2"/></svg>
+    </button>
   </div>
 
   <aside id="card" class="card" hidden>
@@ -41,8 +52,8 @@
   </aside>
 
   <footer class="hud hud-foot">
-    <span>Unofficial fan project · 12 Days of Guildmas</span>
-    <span id="hint">Click / tap a house for its story</span>
+    <span>Unofficial fan project</span>
+    <span id="hint" class="hint">Drag · click a house</span>
   </footer>
 
   <noscript>This village needs JavaScript and WebGL.</noscript>

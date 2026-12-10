@@ -156,7 +156,6 @@ const audio = new VillageAudio();
 
 async function toggleSound() {
   const on = await audio.toggle();
-  btnSound.textContent = `Sound: ${on ? "on" : "off"}`;
   btnSound.setAttribute("aria-pressed", String(on));
   audio.sfx("ui");
 }
@@ -237,7 +236,6 @@ btnReset.addEventListener("click", () => {
 btnSnow.addEventListener("click", () => {
   snowing = !snowing;
   snow.visible = snowing;
-  btnSnow.textContent = `Snow: ${snowing ? "on" : "off"}`;
   btnSnow.setAttribute("aria-pressed", String(snowing));
   audio.sfx("snow");
 });

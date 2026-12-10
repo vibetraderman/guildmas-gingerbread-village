@@ -381,6 +381,26 @@ const SKI_PATH = [
   [-16.5, -0.5], [-20.5, 2.0], [-25.0, 2.0]
 ];
 
+function horse() {
+  const g = new THREE.Group();
+  const parts = [
+    { geo: new THREE.CapsuleGeometry(0.26, 0.8, 4, 10), color: 0x6d4a30, matrix: at(0, 0.95, 0, 0, 0, Math.PI / 2) },
+    { geo: new THREE.CylinderGeometry(0.13, 0.16, 0.62, 8), color: 0x6d4a30, matrix: at(0.48, 1.24, 0, 0, 0, -0.5) },
+    { geo: new THREE.SphereGeometry(0.17, 10, 8), color: 0x7a5537, matrix: at(0.7, 1.46, 0, 0, 0, 0, 1, 1, 0.8) },
+    { geo: new THREE.BoxGeometry(0.1, 0.5, 0.1), color: 0x3d2a1c, matrix: at(0.6, 1.16, 0.1, 0.2, 0, 0) },
+    { geo: new THREE.BoxGeometry(0.1, 0.5, 0.1), color: 0x3d2a1c, matrix: at(0.6, 1.16, -0.1, -0.2, 0, 0) },
+    { geo: new THREE.BoxGeometry(0.08, 0.3, 0.08), color: 0x3d2a1c, matrix: at(0.5, 1.62, 0.12, 0.2, 0, 0.2) },
+    { geo: new THREE.BoxGeometry(0.08, 0.3, 0.08), color: 0x3d2a1c, matrix: at(0.5, 1.62, -0.12, -0.2, 0, 0.2) },
+    { geo: new THREE.TorusGeometry(0.3, 0.035, 6, 14), color: 0xb8342f, matrix: at(0.12, 1.22, 0, 0, 0, Math.PI / 2) },
+    { geo: new THREE.BoxGeometry(0.1, 0.7, 0.1), color: 0x54371f, matrix: at(-0.36, 0.35, 0.22) },
+    { geo: new THREE.BoxGeometry(0.1, 0.7, 0.1), color: 0x54371f, matrix: at(-0.36, 0.35, -0.22) },
+    { geo: new THREE.BoxGeometry(0.1, 0.7, 0.1), color: 0x54371f, matrix: at(0.38, 0.35, 0.22) },
+    { geo: new THREE.BoxGeometry(0.1, 0.7, 0.1), color: 0x54371f, matrix: at(0.38, 0.35, -0.22) }
+  ];
+  g.add(partMesh(parts));
+  return g;
+}
+
 function buildNPCs(scene) {
   const updates = [];
   const castShadow = (g) => g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
@@ -903,6 +923,151 @@ function buildNPCs(scene) {
     });
   }
 
+  // ---- festival, hockey, farmhands, sledding, sleigh ride ----
+  {
+    // musician + dancers
+    const musician = simpleHuman({ coat: 0x6b3f5e, hat: 0xf0c24a, scarf: 0xfdf6ec, scale: 0.95 });
+    musician.position.set(-1.2, 0, 6.6);
+    musician.rotation.y = Math.PI + 0.2;
+    const accordion = partMesh([
+      { geo: new THREE.BoxGeometry(0.4, 0.28, 0.24), color: 0xb8342f, matrix: at(0, 0.78, 0.24) },
+      { geo: new THREE.BoxGeometry(0.42, 0.06, 0.26), color: 0xfdf6ec, matrix: at(0, 0.78, 0.24) }
+    ]);
+    musician.add(accordion);
+    scene.add(musician);
+
+    const dancers = [];
+    for (let i = 0; i < 2; i++) {
+      const d = simpleHuman({
+        coat: [0x3f9e63, 0xef8fb4][i],
+        hat: [0xfdf6ec, 0x35507f][i],
+        scarf: [0xf0c24a, 0xfdf6ec][i],
+        scale: 0.9
+      });
+      d.position.set(0.6 + i * 1.4, 0, 7.4);
+      scene.add(d);
+      dancers.push(d);
+    }
+
+    updates.push((t) => {
+      musician.rotation.z = Math.sin(t * 1.6) * 0.05;
+      musician.position.y = Math.abs(Math.sin(t * 1.6)) * 0.02;
+      dancers.forEach((d, i) => {
+        const a = t * 1.1 + i * Math.PI;
+        d.position.x = 1.2 + Math.cos(a) * 1.2;
+        d.position.z = 7.4 + Math.sin(a) * 0.7;
+        d.rotation.y = -a;
+        d.rotation.z = Math.sin(t * 2.2 + i) * 0.08;
+      });
+    });
+
+    // stall vendor
+    const vendor = simpleHuman({ coat: 0xd8b25a, hat: 0xb8342f, scarf: 0x3f9e63, scale: 0.95 });
+    vendor.position.set(6.0, 0, 2.0);
+    vendor.rotation.y = -1.4;
+    scene.add(vendor);
+    updates.push((t) => {
+      vendor.rotation.y = -1.4 + Math.sin(t * 0.5) * 0.25;
+      vendor.position.y = Math.abs(Math.sin(t * 1.2)) * 0.015;
+    });
+
+    // farmhands planting a second patch
+    for (let i = 0; i < 2; i++) {
+      const fh = simpleHuman({ coat: 0x5a6b8a, hat: 0xd8b25a, scarf: 0x8a5733, scale: 0.95 });
+      scene.add(fh);
+      updates.push((t) => {
+        const a = t * 0.35 + i * 2.2;
+        fh.position.set(24.0 + Math.cos(a) * 2.2, Math.max(0, Math.sin(t * 3 + i)) * 0.02, 14.0 + Math.sin(a) * 1.4);
+        fh.rotation.y = -a + Math.PI / 2;
+        fh.rotation.x = Math.max(0, Math.sin(t * 3 + i)) * 0.25;
+      });
+    }
+
+    // shoveler on the path
+    const shoveler = simpleHuman({ coat: 0x4a5a6b, hat: 0xfdf6ec, scarf: 0xb8342f, scale: 0.95 });
+    shoveler.position.set(2.6, 0, 4.4);
+    shoveler.rotation.y = -0.6;
+    scene.add(shoveler);
+    updates.push((t) => {
+      const s = Math.sin(t * 2.0);
+      shoveler.rotation.x = 0.1 + s * 0.18;
+      shoveler.rotation.y = -0.6 + s * 0.2;
+    });
+
+    // hockey: net + two players on the rink
+    const net = new THREE.Group();
+    net.add(box(1.6, 0.1, 0.1, M.giftRed, -35.8, 0.55, 5.4));
+    net.add(box(0.1, 0.55, 0.1, M.giftRed, -35.0, 0.28, 5.4));
+    net.add(box(0.1, 0.55, 0.1, M.giftRed, -36.6, 0.28, 5.4));
+    net.add(box(0.1, 0.55, 1.2, M.giftRed, -36.6, 0.28, 5.4));
+    scene.add(net);
+    bake(net);
+
+    const stick = () => partMesh([
+      { geo: new THREE.CylinderGeometry(0.02, 0.02, 1.0, 5), color: 0x8a5733, matrix: at(0, -0.5, 0, 0.5, 0, 0) },
+      { geo: new THREE.BoxGeometry(0.05, 0.28, 0.02), color: 0x8a5733, matrix: at(0, -0.95, 0.22) }
+    ]);
+
+    const hockeyA = simpleHuman({ coat: 0x35507f, hat: 0xb8342f, scarf: 0xfdf6ec, scale: 0.95 });
+    const hockeyB = simpleHuman({ coat: 0xb8342f, hat: 0x35507f, scarf: 0xf0c24a, scale: 0.95 });
+    hockeyA.add(stick());
+    hockeyB.add(stick());
+    scene.add(hockeyA, hockeyB);
+    updates.push((t) => {
+      const a = t * 0.55;
+      hockeyA.position.set(-35.4 + Math.cos(a) * 2.2, 0.05, 5.4 + Math.sin(a) * 1.4);
+      hockeyA.rotation.y = -a + Math.PI / 2;
+      const b = a + Math.PI;
+      hockeyB.position.set(-35.4 + Math.cos(b) * 2.2, 0.05, 5.4 + Math.sin(b) * 1.4);
+      hockeyB.rotation.y = -b + Math.PI / 2;
+    });
+
+    // sledding on a packed snow ramp
+    const ramp = new THREE.Group();
+    ramp.add(box(3.2, 0.22, 2.4, M.snow, 16.0, 0.62, 18.0));
+    ramp.add(box(3.2, 0.22, 2.4, M.snow, 16.0, 0.3, 20.2));
+    ramp.add(box(3.2, 0.22, 2.4, M.snow, 16.0, 0.12, 22.2));
+    scene.add(ramp);
+    bake(ramp);
+
+    const sledder = simpleHuman({ coat: 0xef8fb4, hat: 0x3f9e63, scarf: 0xfdf6ec, scale: 0.68 });
+    const sledMesh = partMesh([
+      { geo: new THREE.BoxGeometry(0.66, 0.06, 0.3), color: 0xb8342f, matrix: at(0, 0.08, 0) }
+    ]);
+    sledder.add(sledMesh);
+    scene.add(sledder);
+    updates.push((t) => {
+      const u = (t * 0.35) % 1;
+      sledder.position.set(16.0, 0.75 - u * 0.62, 18.0 + u * 4.4);
+      sledder.rotation.y = 0;
+      sledder.rotation.x = -0.18 + Math.sin(t * 3) * 0.03;
+    });
+
+    // sleigh ride: horse + sleigh circling the plaza
+    const rideHorse = horse();
+    const rideSleigh = new THREE.Group();
+    rideSleigh.add(box(1.3, 0.1, 0.62, M.giftRed, 0, 0.4, 0));
+    rideSleigh.add(box(1.3, 0.36, 0.08, M.giftRed, 0, 0.58, 0.3));
+    rideSleigh.add(box(1.3, 0.36, 0.08, M.giftRed, 0, 0.58, -0.3));
+    for (const side of [-1, 1]) {
+      rideSleigh.add(box(1.5, 0.05, 0.05, M.gold, 0, 0.14, side * 0.3));
+    }
+    const driver = simpleHuman({ coat: 0x8a5733, hat: 0xb8342f, scarf: 0xf0c24a, scale: 0.92 });
+    driver.position.set(-0.1, 0.35, 0);
+    rideSleigh.add(driver);
+    scene.add(rideHorse, rideSleigh);
+    updates.push((t) => {
+      const a = t * 0.22;
+      const r = 11.5;
+      const x = Math.cos(a) * r;
+      const z = Math.sin(a) * r * 0.8;
+      rideHorse.position.set(x + Math.cos(a) * 1.4, 0.02 + Math.abs(Math.sin(t * 6)) * 0.02, z + Math.sin(a) * 1.1);
+      rideHorse.rotation.y = -a + Math.PI / 2;
+      rideSleigh.position.set(x, 0.02, z);
+      rideSleigh.rotation.y = -a + Math.PI / 2;
+    });
+  }
+
   return updates;
 }
 
@@ -911,15 +1076,18 @@ function buildNPCs(scene) {
 export function makeVillage(scene) {
   const pickables = [];
 
-  const houses = [
-    { key: "bakery", x: -6.4, z: -3.2, rotY: 0.28 },
-    { key: "workshop", x: 6.3, z: -3.4, rotY: -0.3, w: 3.6, h: 2.1, roofH: 1.6 },
-    { key: "cottage", x: -8.1, z: 3.4, rotY: 0.55, w: 2.8, d: 2.3, h: 1.7 },
-    { key: "post", x: 8.2, z: 3.6, rotY: -0.55, w: 2.9, d: 2.4, h: 1.8, glowWindows: 1 },
-    { key: "hall", x: -2.9, z: -7.6, rotY: 0.12, w: 3.8, d: 2.8, h: 2.2, roofH: 1.7 },
-    { key: "inn", x: 3.0, z: -7.3, rotY: -0.14, w: 3.4, h: 2.0, roofH: 1.55 }
+  const houseDefs = [
+    { key: "bakery", x: -15.0, z: -9.0 },
+    { key: "workshop", x: 15.0, z: -10.0, w: 3.6, h: 2.1, roofH: 1.6 },
+    { key: "cottage", x: -20.0, z: 6.0, w: 2.8, d: 2.3, h: 1.7 },
+    { key: "post", x: 19.0, z: 7.0, w: 2.9, d: 2.4, h: 1.8, glowWindows: 1 },
+    { key: "hall", x: -6.0, z: -20.0, w: 3.8, d: 2.8, h: 2.2, roofH: 1.7 },
+    { key: "inn", x: 7.0, z: -20.0, w: 3.4, h: 2.0, roofH: 1.55 }
   ];
-  for (const h of houses) pickables.push(makeHouse(scene, h));
+  for (const h of houseDefs) {
+    h.rotY = Math.atan2(-h.x, -h.z);
+    pickables.push(makeHouse(scene, h));
+  }
 
   // trees
   const treeRoot = new THREE.Group();
@@ -1099,11 +1267,12 @@ export function makeVillage(scene) {
   // snow banks along walls
   {
     const banks = new THREE.Group();
-    for (const [x, z, s] of [
-      [-6.4, -1.9, 1.5], [6.3, -2.1, 1.5], [-8.1, 4.6, 1.2],
-      [8.2, 4.8, 1.2], [-2.9, -6.2, 1.7], [3.0, -5.9, 1.6]
-    ]) {
-      const bank = sphere(s, M.snow, x, 0.05, z, 12);
+    for (const h of houseDefs) {
+      const s = 1.2 + (h.w || 3.2) * 0.12;
+      const d = Math.hypot(h.x, h.z) || 1;
+      const bx = h.x * (1 - 2.6 / d);
+      const bz = h.z * (1 - 2.6 / d);
+      const bank = sphere(s, M.snow, bx, 0.05, bz, 12);
       bank.scale.set(1, 0.28, 0.55);
       banks.add(bank);
     }
@@ -1123,11 +1292,13 @@ export function makeVillage(scene) {
     });
     const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, opacity: 0.9 });
     const shadows = new THREE.Group();
-    for (const [x, z, w, d] of [
-      [-6.4, -3.2, 4.2, 3.6], [6.3, -3.4, 4.4, 3.6], [-8.1, 3.4, 3.6, 3.0],
-      [8.2, 3.6, 3.6, 3.1], [-2.9, -7.6, 4.6, 3.6], [3.0, -7.3, 4.2, 3.4],
-      [3.1, 2.4, 2.4, 2.4], [0, 8.6, 5.2, 2.0]
-    ]) {
+    for (const h of houseDefs) {
+      const plane = new THREE.Mesh(new THREE.PlaneGeometry((h.w || 3.2) + 1.2, (h.d || 2.6) + 1.2), mat);
+      plane.rotation.x = -Math.PI / 2;
+      plane.position.set(h.x, 0.045, h.z);
+      shadows.add(plane);
+    }
+    for (const [x, z, w, d] of [[3.1, 2.4, 2.4, 2.4], [0, 8.6, 5.2, 2.0]]) {
       const plane = new THREE.Mesh(new THREE.PlaneGeometry(w, d), mat);
       plane.rotation.x = -Math.PI / 2;
       plane.position.set(x, 0.045, z);
@@ -1408,10 +1579,21 @@ export function makeVillage(scene) {
 
     // extra decorated trees
     const extraTrees = new THREE.Group();
-    const treeSpots = [
-      [-38.0, 15.0, 1.0], [38.0, 13.0, 0.95], [25.0, -27.0, 0.9],
-      [-26.0, -28.0, 0.85], [0.0, -31.0, 0.9], [39.0, -10.0, 0.85], [-39.0, -10.0, 0.85]
-    ];
+    const treeSpots = [];
+    {
+      let guard = 0;
+      while (treeSpots.length < 7 && guard++ < 800) {
+        const a = Math.random() * Math.PI * 2;
+        const r = 24 + Math.random() * 7;
+        const x = Math.cos(a) * r;
+        const z = Math.sin(a) * r;
+        if (x > 23 && z > -11 && z < 13) continue;
+        if (x < -25 && z > -12 && z < 13) continue;
+        if (z > 18) continue;
+        if (treeSpots.some(([tx, tz]) => Math.hypot(tx - x, tz - z) < 8.5)) continue;
+        treeSpots.push([x, z, 0.8 + Math.random() * 0.4]);
+      }
+    }
     for (const [x, z, s] of treeSpots) extraTrees.add(treeGroup(x, z, s));
     scene.add(extraTrees);
     bake(extraTrees);
@@ -1529,6 +1711,96 @@ export function makeVillage(scene) {
 
     scene.add(decor);
     bake(decor);
+  }
+
+  /* ---------- festival + second patch ---------- */
+  {
+    const festival = new THREE.Group();
+
+    const stall = (x, z, rot) => {
+      const g = new THREE.Group();
+      for (const side of [-1, 1]) {
+        g.add(box(0.12, 2.1, 0.12, M.chocolate, side * 1.3, 1.05, 0));
+        g.add(box(0.12, 1.5, 0.12, M.chocolate, side * 1.3, 0.75, -1.0));
+      }
+      g.add(box(2.9, 0.12, 1.3, M.doughDark, 0, 0.85, -0.2));
+      g.add(box(2.9, 0.08, 1.4, M.candy, 0, 2.15, -0.2));
+      g.add(box(2.6, 0.5, 0.12, M.icing, 0, 1.55, -1.02));
+      for (let i = 0; i < 5; i++) {
+        g.add(gumdrop(-1.0 + i * 0.5, 0.98, -0.2 + (i % 2) * 0.35, 0.1));
+      }
+      g.position.set(x, 0, z);
+      g.rotation.y = rot;
+      return g;
+    };
+
+    festival.add(stall(-6.4, 2.6, 0.9));
+    festival.add(stall(6.4, 2.6, -0.9));
+    festival.add(stall(0, -5.4, Math.PI));
+
+    // bunting between the stalls
+    const bunting = new THREE.Group();
+    const line = (a, b, sag) => {
+      const mid = new THREE.Vector3((a.x + b.x) / 2, (a.y + b.y) / 2 - sag, (a.z + b.z) / 2);
+      const curve = new THREE.CatmullRomCurve3([a, mid, b]);
+      const pts = curve.getPoints(14);
+      for (let i = 1; i < pts.length - 1; i++) {
+        const p = pts[i];
+        const flag = box(0.24, 0.2, 0.02, i % 2 ? M.giftRed : M.giftGreen, p.x, p.y - 0.1, p.z);
+        bunting.add(flag);
+      }
+      bunting.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 10, 0.02, 4, false), M.icing));
+    };
+    line(new THREE.Vector3(-6.4, 2.3, 2.4), new THREE.Vector3(0, 2.6, 5.6), 0.7);
+    line(new THREE.Vector3(0, 2.6, 5.6), new THREE.Vector3(6.4, 2.3, 2.4), 0.7);
+    festival.add(bunting);
+
+    // brazier with a small fire glow
+    festival.add(box(1.0, 0.25, 1.0, M.rock, 0, 0.12, 6.2));
+    for (const side of [-1, 1]) {
+      festival.add(box(0.12, 0.7, 0.12, M.chocolate, side * 0.4, 0.45, 6.2));
+    }
+    const ember = new THREE.Mesh(new THREE.SphereGeometry(0.3, 10, 8), M.glow);
+    ember.position.set(0, 0.8, 6.2);
+    ember.scale.y = 0.7;
+    festival.add(ember);
+
+    // small stage
+    festival.add(box(3.4, 0.24, 2.0, M.doughDark, 5.4, 0.12, 8.4));
+    festival.add(box(3.5, 0.06, 2.1, M.icing, 5.4, 0.26, 8.4));
+
+    scene.add(festival);
+    bake(festival);
+
+    const fireLight = new THREE.PointLight(0xffa04d, 5, 9, 2);
+    fireLight.position.set(0, 1.2, 6.2);
+    scene.add(fireLight);
+
+    // second vegetable patch + scarecrow
+    const patch = new THREE.Group();
+    const soil = new THREE.MeshStandardMaterial({ color: 0x3a2a20, roughness: 1 });
+    for (let r = 0; r < 4; r++) {
+      patch.add(box(6.0, 0.1, 0.45, soil, 27.0, 0.05, 11.0 + r * 0.8));
+      for (let i = 0; i < 7; i++) {
+        const x = 24.3 + i * 0.82;
+        const z = 11.0 + r * 0.8;
+        const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.04, 0.45, 5), M.tree);
+        stem.position.set(x, 0.28, z);
+        patch.add(stem);
+        patch.add(sphere(0.11, gumdropMats[(i + r) % gumdropMats.length], x, 0.56, z, 8));
+      }
+    }
+    const scarecrow = new THREE.Group();
+    scarecrow.add(box(0.1, 1.8, 0.1, M.chocolate, 0, 0.9, 0));
+    scarecrow.add(box(1.4, 0.1, 0.1, M.chocolate, 0, 1.35, 0));
+    scarecrow.add(sphere(0.24, M.dough, 0, 1.85, 0, 10));
+    scarecrow.add(box(0.5, 0.5, 0.24, M.giftBlue, 0, 1.35, 0));
+    scarecrow.add(new THREE.Mesh(new THREE.ConeGeometry(0.3, 0.4, 10), M.giftRed).translateY(2.2));
+    scarecrow.position.set(31.0, 0, 13.4);
+    scarecrow.rotation.y = -0.7;
+    patch.add(scarecrow);
+    scene.add(patch);
+    bake(patch);
   }
 
   const npcUpdates = buildNPCs(scene);

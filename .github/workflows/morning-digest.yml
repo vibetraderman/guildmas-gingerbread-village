@@ -25,14 +25,15 @@ jobs:
       - name: Post the digest to the village board
         env:
           GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
           TITLE="Morning digest · $(date -u +%F)"
-          NUM=$(gh issue list --state open --search "in:title \"$TITLE\"" --json number,title \
+          NUM=$(gh issue list --repo "$REPO" --state open --search "in:title \"$TITLE\"" --json number,title \
             --jq ".[] | select(.title == \"$TITLE\") | .number" | head -1)
           if [ -n "${NUM:-}" ]; then
-            gh issue edit "$NUM" --body-file out/naughty-or-nice.md
+            gh issue edit "$NUM" --repo "$REPO" --body-file out/naughty-or-nice.md
             echo "updated issue #$NUM"
           else
-            gh issue create --title "$TITLE" --body-file out/naughty-or-nice.md
+            gh issue create --repo "$REPO" --title "$TITLE" --body-file out/naughty-or-nice.md
           fi

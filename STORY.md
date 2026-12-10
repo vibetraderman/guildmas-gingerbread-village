@@ -38,7 +38,7 @@ Six workshops keep the last stretch of the gift run moving. A stream leaves the 
 ## Residents (NPCs)
 
 Humans: baker (carrying a tray), icing piper, postmaster, skater on the rink, woodcutter, child with a sled, lamplighter, innkeeper sweeping, farmer walking the rows, shepherd, two skiers, two snowball throwers, two snowman builders, two kids running, three carolers.
-Pets and livestock: dog (follows the sled), two cats, sheep, a cow, two pigs, five chickens, a reindeer.
+Pets and livestock: two dogs (one follows the sled, one works the farm), four cats, eight sheep, two cows, four pigs, ten chickens, a reindeer.
 Birds: two perched (arch, bakery roof), two circling the peak.
 Others: deer at the treeline, rabbit between the bushes.
 

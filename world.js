@@ -108,7 +108,7 @@ function makeMoon(scene) {
 
 function makeAurora(scene) {
   const mat = new THREE.ShaderMaterial({
-    uniforms: { uTime: { value: 0 } },
+    uniforms: { uTime: { value: 0 }, uIntensity: { value: 1.0 } },
     transparent: true,
     depthWrite: false,
     blending: THREE.AdditiveBlending,
@@ -122,20 +122,64 @@ function makeAurora(scene) {
     `,
     fragmentShader: `
       uniform float uTime;
+      uniform float uIntensity;
       varying vec2 vUv;
+
+      float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+      float noise(vec2 p) {
+        vec2 i = floor(p);
+        vec2 f = fract(p);
+        vec2 u = f * f * (3.0 - 2.0 * f);
+        return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), u.x),
+                   mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x), u.y);
+      }
+
       void main() {
-        float band = sin(vUv.x * 7.0 + uTime * 0.25) * 0.5 + 0.5;
-        float band2 = sin(vUv.x * 3.1 - uTime * 0.17 + 1.7) * 0.5 + 0.5;
-        float curtain = smoothstep(0.0, 0.35, vUv.y) * smoothstep(1.0, 0.45, vUv.y);
-        float a = curtain * (0.22 + 0.35 * band * band2);
-        vec3 col = mix(vec3(0.25, 0.85, 0.6), vec3(0.35, 0.55, 0.95), band);
-        gl_FragColor = vec4(col, a * 0.5);
+        vec2 uv = vUv;
+
+        float drift = uTime * 0.06;
+
+        // vertical curtains, several overlapping frequencies
+        float c1 = sin(uv.x * 9.0 + drift * 3.0) * 0.5 + 0.5;
+        float c2 = sin(uv.x * 4.3 - drift * 2.1 + 1.7) * 0.5 + 0.5;
+        float c3 = sin(uv.x * 15.0 + drift * 1.4 + 0.6) * 0.5 + 0.5;
+        float curtain = c1 * 0.55 + c2 * 0.3 + c3 * 0.15;
+
+        // soft vertical rays
+        float rays = noise(vec2(uv.x * 34.0, uTime * 0.12)) * 0.7
+                   + noise(vec2(uv.x * 12.0, uTime * 0.05)) * 0.3;
+
+        // band shape: brightest low, fading upward, soft edges
+        float band = smoothstep(0.02, 0.32, uv.y) * smoothstep(1.0, 0.55, uv.y);
+        float edge = smoothstep(0.0, 0.18, uv.x) * smoothstep(1.0, 0.82, uv.x);
+
+        float a = band * edge * (0.18 + 0.62 * curtain * rays);
+        vec3 green = vec3(0.16, 0.95, 0.62);
+        vec3 teal = vec3(0.2, 0.75, 0.95);
+        vec3 violet = vec3(0.55, 0.4, 0.95);
+        vec3 col = mix(green, teal, smoothstep(0.3, 0.8, uv.y));
+        col = mix(col, violet, smoothstep(0.72, 1.0, uv.y) * 0.55);
+
+        gl_FragColor = vec4(col, a * uIntensity);
       }
     `
   });
-  const plane = new THREE.Mesh(new THREE.PlaneGeometry(160, 46), mat);
-  plane.position.set(-10, 44, -95);
+  const plane = new THREE.Mesh(new THREE.PlaneGeometry(300, 86), mat);
+  plane.position.set(-8, 60, -128);
+  plane.renderOrder = -1;
   scene.add(plane);
+
+  // second, nearer curtain for depth
+  const mat2 = mat.clone();
+  mat2.uniforms = {
+    uTime: mat.uniforms.uTime,
+    uIntensity: { value: 0.45 }
+  };
+  const plane2 = new THREE.Mesh(new THREE.PlaneGeometry(220, 60), mat2);
+  plane2.position.set(26, 48, -86);
+  plane2.renderOrder = -1;
+  scene.add(plane2);
+
   return mat;
 }
 

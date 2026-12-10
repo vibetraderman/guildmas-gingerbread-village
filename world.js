@@ -49,7 +49,7 @@ export function heightAt(x, z) {
   // carve a channel so the stream sits in the ground instead of on top of it
   const d = distanceToStream(x, z);
   if (d < 4.6) {
-    const depth = (1 - smoothstep(1.0, 4.6, d)) * 2.0;
+    const depth = (1 - smoothstep(1.0, 5.2, d)) * 2.4;
     h -= depth * smoothstep(40, 43, r);
   }
 
@@ -363,7 +363,7 @@ function makeWater(scene, renderer) {
     pts.push(new THREE.Vector3(p.x, heightAt(p.x, p.z) + 0.22, p.z));
   }
   const streamMat = waterMaterial(renderer, { speed: 0.5, tint: 0x74a9c8, foam: 0.9 });
-  const stream = new THREE.Mesh(ribbonGeometry(pts, 3.6), streamMat);
+  const stream = new THREE.Mesh(ribbonGeometry(pts, 2.4), streamMat);
   scene.add(stream);
   materials.push(streamMat);
 

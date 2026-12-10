@@ -31,19 +31,19 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.08;
 
 const scene = new THREE.Scene();
-scene.fog = new THREE.FogExp2(0x0a1122, 0.009);
+scene.fog = new THREE.FogExp2(0x0a1122, 0.0072);
 
 const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 400);
 
 function framing() {
   const aspect = window.innerWidth / window.innerHeight;
   if (aspect < 0.8) {
-    return { position: new THREE.Vector3(0, 19, 54), target: new THREE.Vector3(0, 3.4, 0) };
+    return { position: new THREE.Vector3(0, 26, 76), target: new THREE.Vector3(0, 3.6, 0) };
   }
   if (aspect < 1.25) {
-    return { position: new THREE.Vector3(0, 16, 47), target: new THREE.Vector3(0, 3.2, 0) };
+    return { position: new THREE.Vector3(0, 22, 66), target: new THREE.Vector3(0, 3.4, 0) };
   }
-  return { position: new THREE.Vector3(0, 13.5, 42), target: new THREE.Vector3(0, 3.0, 0) };
+  return { position: new THREE.Vector3(0, 18, 58), target: new THREE.Vector3(0, 3.2, 0) };
 }
 
 let view = framing();
@@ -54,7 +54,7 @@ controls.target.copy(view.target);
 controls.enableDamping = true;
 controls.dampingFactor = 0.06;
 controls.minDistance = 9;
-controls.maxDistance = 85;
+controls.maxDistance = 120;
 controls.minPolarAngle = 0.35;
 controls.maxPolarAngle = 1.52;
 controls.enablePan = false;
@@ -98,9 +98,9 @@ const snowGeo = new THREE.BufferGeometry();
   const speed = new Float32Array(SNOW_COUNT);
   const phase = new Float32Array(SNOW_COUNT);
   for (let i = 0; i < SNOW_COUNT; i++) {
-    pos[i * 3] = (Math.random() - 0.5) * 130;
-    pos[i * 3 + 1] = Math.random() * 42;
-    pos[i * 3 + 2] = (Math.random() - 0.5) * 130;
+    pos[i * 3] = (Math.random() - 0.5) * 170;
+    pos[i * 3 + 1] = Math.random() * 50;
+    pos[i * 3 + 2] = (Math.random() - 0.5) * 170;
     speed[i] = 0.8 + Math.random() * 1.6;
     phase[i] = Math.random() * Math.PI * 2;
   }
@@ -124,7 +124,7 @@ const snow = new THREE.Points(snowGeo, new THREE.ShaderMaterial({
     varying float vFade;
     void main() {
       vec3 p = position;
-      p.y = mod(p.y - uTime * aSpeed, 42.0);
+      p.y = mod(p.y - uTime * aSpeed, 50.0);
       p.x += sin(uTime * 0.55 + aPhase) * 0.7;
       p.z += cos(uTime * 0.4 + aPhase) * 0.35;
       vec4 mv = modelViewMatrix * vec4(p, 1.0);

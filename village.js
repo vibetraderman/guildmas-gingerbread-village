@@ -374,9 +374,11 @@ function reindeer() {
   return g;
 }
 
+
+
 const SKI_PATH = [
-  [-19.0, -1.0], [-17.2, -6.0], [-12.4, -8.2], [-8.6, -5.2],
-  [-8.4, -0.6], [-12.0, 1.6], [-16.4, 1.6]
+  [-27.0, -1.0], [-25.0, -7.0], [-20.0, -9.0], [-16.5, -5.5],
+  [-16.5, -0.5], [-20.5, 2.0], [-25.0, 2.0]
 ];
 
 function buildNPCs(scene) {
@@ -637,7 +639,7 @@ function buildNPCs(scene) {
     scene.add(farmer);
     updates.push((t) => {
       const p = (Math.sin(t * 0.28) + 1) / 2;
-      farmer.position.set(13.6 + p * 5.4, Math.abs(Math.sin(t * 5.2)) * 0.03, -3.2);
+      farmer.position.set(21.6 + p * 5.4, Math.abs(Math.sin(t * 5.2)) * 0.03, -3.2);
       farmer.rotation.y = Math.cos(t * 0.28) > 0 ? Math.PI / 2 : -Math.PI / 2;
     });
 
@@ -645,7 +647,7 @@ function buildNPCs(scene) {
     scene.add(shepherd);
     updates.push((t) => {
       const a = t * 0.22;
-      shepherd.position.set(17.0 + Math.cos(a) * 1.7, Math.abs(Math.sin(t * 4.6)) * 0.03, 7.6 + Math.sin(a) * 1.5);
+      shepherd.position.set(25.2 + Math.cos(a) * 1.7, Math.abs(Math.sin(t * 4.6)) * 0.03, 7.6 + Math.sin(a) * 1.5);
       shepherd.rotation.y = -a;
     });
 
@@ -659,14 +661,14 @@ function buildNPCs(scene) {
     updates.push((t) => {
       herd.forEach((h, i) => {
         const a = t * 0.16 + h.phase;
-        h.mesh.position.set(17.2 + Math.cos(a) * h.r, 0.02, 7.8 + Math.sin(a) * (h.r * 0.8));
+        h.mesh.position.set(25.4 + Math.cos(a) * h.r, 0.02, 7.8 + Math.sin(a) * (h.r * 0.8));
         h.mesh.rotation.y = -a + Math.PI / 2;
         h.mesh.position.y = 0.02 + Math.abs(Math.sin(t * 3 + i)) * 0.01;
       });
     });
 
     const moo = cow();
-    moo.position.set(12.9, 0.02, 5.6);
+    moo.position.set(20.9, 0.02, 5.6);
     moo.rotation.y = 2.4;
     scene.add(moo);
     updates.push((t) => {
@@ -677,18 +679,18 @@ function buildNPCs(scene) {
     for (let i = 0; i < 2; i++) {
       const p = pig();
       p.scale.setScalar(0.9);
-      p.position.set(11.6 + i * 0.9, 0.02, 3.4 + (i % 2) * 0.8);
+      p.position.set(19.6 + i * 0.9, 0.02, 3.4 + (i % 2) * 0.8);
       p.rotation.y = i * 1.9;
       scene.add(p);
       updates.push((t) => {
-        p.position.x = 11.6 + i * 0.9 + Math.sin(t * 0.5 + i) * 0.5;
+        p.position.x = 19.6 + i * 0.9 + Math.sin(t * 0.5 + i) * 0.5;
         p.rotation.y = i * 1.9 + Math.sin(t * 0.5 + i) * 0.3;
       });
     }
 
     for (let i = 0; i < 5; i++) {
       const c = chicken();
-      c.position.set(13.8 + (i % 3) * 0.7, 0.02, 6.4 + Math.floor(i / 3) * 0.7);
+      c.position.set(21.8 + (i % 3) * 0.7, 0.02, 6.4 + Math.floor(i / 3) * 0.7);
       scene.add(c);
       updates.push((t) => {
         c.rotation.y = i * 1.1 + Math.sin(t * 0.7 + i) * 0.6;
@@ -720,12 +722,12 @@ function buildNPCs(scene) {
     scene.add(skaterA, skaterB);
     updates.push((t) => {
       const a = t * 0.5;
-      skaterA.position.set(-15.4 + Math.cos(a) * 2.9, 0.05, 5.4 + Math.sin(a) * 1.7);
+      skaterA.position.set(-24.0 + Math.cos(a) * 2.9, 0.05, 5.4 + Math.sin(a) * 1.7);
       skaterA.rotation.y = -a;
       skaterA.rotation.z = Math.sin(t * 1.7) * 0.1;
 
       const b = -t * 0.62 + 2;
-      skaterB.position.set(-15.4 + Math.cos(b) * 1.8, 0.05, 5.4 + Math.sin(b) * 1.1);
+      skaterB.position.set(-24.0 + Math.cos(b) * 1.8, 0.05, 5.4 + Math.sin(b) * 1.1);
       skaterB.rotation.y = -b;
       skaterB.rotation.z = Math.sin(t * 2.1) * 0.12;
     });
@@ -743,8 +745,8 @@ function buildNPCs(scene) {
     );
     scene.add(balls);
     const bm = new THREE.Matrix4();
-    const posA = new THREE.Vector3(4.4, 0, 10.4);
-    const posB = new THREE.Vector3(7.0, 0, 10.4);
+    const posA = new THREE.Vector3(4.4, 0, 15.4);
+    const posB = new THREE.Vector3(7.0, 0, 15.4);
 
     updates.push((t) => {
       kidA.position.set(posA.x, 0, posA.z);
@@ -790,10 +792,10 @@ function buildNPCs(scene) {
     scene.add(runnerA, runnerB);
     updates.push((t) => {
       const a = t * 0.9;
-      runnerA.position.set(8.6 + Math.cos(a) * 2.4, Math.abs(Math.sin(t * 9)) * 0.05, 5.6 + Math.sin(a) * 1.8);
+      runnerA.position.set(9.8 + Math.cos(a) * 2.6, Math.abs(Math.sin(t * 9)) * 0.05, 9.4 + Math.sin(a) * 1.9);
       runnerA.rotation.y = -a + Math.PI / 2;
       const b = a + 2.4;
-      runnerB.position.set(8.6 + Math.cos(b) * 2.4, Math.abs(Math.sin(t * 9 + 1)) * 0.05, 5.6 + Math.sin(b) * 1.8);
+      runnerB.position.set(9.8 + Math.cos(b) * 2.6, Math.abs(Math.sin(t * 9 + 1)) * 0.05, 9.4 + Math.sin(b) * 1.9);
       runnerB.rotation.y = -b + Math.PI / 2;
     });
 
@@ -852,11 +854,6 @@ export function makeVillage(scene) {
   scene.add(treeRoot);
   const centerTree = treeGroup(0, 0.2, 1.12);
   treeRoot.add(centerTree);
-  for (const [x, z, s] of [
-    [-11.4, -4.6, 0.9], [-9.8, 9.4, 1.0], [11.2, 8.2, 0.95], [12.2, -6.4, 1.05],
-    [-4.6, -11.0, 0.8], [5.6, -10.6, 0.95], [11.8, -0.4, 1.0], [-12.0, 1.2, 1.05],
-    [2.6, 10.6, 0.78], [-2.8, 11.4, 0.72], [-6.0, -9.4, 0.7]
-  ]) treeRoot.add(treeGroup(x, z, s));
   bake(treeRoot);
 
   // star (kept separate so it spins)
@@ -1176,7 +1173,7 @@ export function makeVillage(scene) {
     const vane = candyCane(0.9, 0.05);
     vane.position.set(0, bh + br - 0.1, 0);
     barn.add(vane);
-    barn.position.set(16.2, 0, 2.2);
+    barn.position.set(24.2, 0, 2.2);
     barn.rotation.y = -0.38;
     farm.add(barn);
 
@@ -1186,15 +1183,15 @@ export function makeVillage(scene) {
     silo.add(new THREE.Mesh(new THREE.SphereGeometry(1.0, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2), M.icing).translateY(4.2));
     silo.add(new THREE.Mesh(new THREE.CylinderGeometry(1.06, 1.06, 0.16, 18), M.candy).translateY(3.2));
     silo.add(new THREE.Mesh(new THREE.SphereGeometry(1.05, 18, 8, 0, Math.PI * 2, 0, Math.PI / 2.4), M.snow).translateY(4.35));
-    silo.position.set(19.2, 0, 0.6);
+    silo.position.set(27.2, 0, 0.6);
     farm.add(silo);
 
     // field: soil rows + crops
     const soil = new THREE.MeshStandardMaterial({ color: 0x3a2a20, roughness: 1 });
     for (let r = 0; r < 5; r++) {
-      farm.add(box(6.4, 0.1, 0.5, soil, 15.4, 0.05, -3.6 + r * 0.85));
+      farm.add(box(6.4, 0.1, 0.5, soil, 23.4, 0.05, -3.6 + r * 0.85));
       for (let i = 0; i < 9; i++) {
-        const x = 12.6 + i * 0.7;
+        const x = 20.6 + i * 0.7;
         const z = -3.6 + r * 0.85;
         const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.04, 0.5, 5), M.tree);
         stem.position.set(x, 0.3, z);
@@ -1207,7 +1204,7 @@ export function makeVillage(scene) {
 
     // field fence
     for (const [x, z, len, rot] of [
-      [15.4, -4.3, 6.6, 0], [15.4, -0.1, 6.6, 0], [12.1, -2.2, 4.2, Math.PI / 2], [18.7, -2.2, 4.2, Math.PI / 2]
+      [23.4, -4.3, 6.6, 0], [23.4, -0.1, 6.6, 0], [20.1, -2.2, 4.2, Math.PI / 2], [26.7, -2.2, 4.2, Math.PI / 2]
     ]) {
       const f = new THREE.Group();
       const posts = Math.max(2, Math.round(len / 0.9));
@@ -1225,19 +1222,19 @@ export function makeVillage(scene) {
     for (let i = 0; i < 3; i++) {
       const hay = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.8, 12), M.gold);
       hay.rotation.z = Math.PI / 2;
-      hay.position.set(14.2 + i * 0.9, 0.34, 0.9);
+      hay.position.set(22.2 + i * 0.9, 0.34, 0.9);
       farm.add(hay);
     }
-    farm.add(box(1.6, 0.4, 0.6, M.doughDark, 15.6, 0.2, 6.2));
-    farm.add(box(1.3, 0.12, 0.4, M.snow, 15.6, 0.36, 6.2));
+    farm.add(box(1.6, 0.4, 0.6, M.doughDark, 23.6, 0.2, 6.2));
+    farm.add(box(1.3, 0.12, 0.4, M.snow, 23.6, 0.36, 6.2));
     const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.7, 12), M.chocolate);
-    barrel.position.set(13.4, 0.35, 1.6);
+    barrel.position.set(21.4, 0.35, 1.6);
     farm.add(barrel);
     const coop = new THREE.Group();
     coop.add(box(1.5, 1.0, 1.1, M.dough, 0, 0.5, 0));
     coop.add(box(1.7, 0.18, 1.3, M.icing, 0, 1.06, 0));
     coop.add(box(0.5, 0.5, 0.06, M.chocolate, 0, 0.3, 0.56));
-    coop.position.set(13.2, 0, 8.2);
+    coop.position.set(21.2, 0, 8.2);
     coop.rotation.y = 0.3;
     farm.add(coop);
 
@@ -1256,7 +1253,7 @@ export function makeVillage(scene) {
     const rink = new THREE.Mesh(new THREE.CircleGeometry(1, 44), iceMat);
     rink.rotation.x = -Math.PI / 2;
     rink.scale.set(3.6, 2.2, 1);
-    rink.position.set(-15.4, 0.035, 5.4);
+    rink.position.set(-24.0, 0.035, 5.4);
     sports.add(rink);
 
     // rink border logs
@@ -1264,7 +1261,7 @@ export function makeVillage(scene) {
     const segs = 26;
     for (let i = 0; i < segs; i++) {
       const a = (i / segs) * Math.PI * 2;
-      const x = -15.4 + Math.cos(a) * 3.6;
+      const x = -24.0 + Math.cos(a) * 3.6;
       const z = 5.4 + Math.sin(a) * 2.2;
       const post = box(0.1, 0.34, 0.1, M.chocolate, x, 0.17, z);
       post.rotation.y = -a;
@@ -1295,7 +1292,7 @@ export function makeVillage(scene) {
     sports.add(gates);
 
     // snowman workshop: two snowmen in progress
-    for (const [x, z, scale, complete] of [[-10.0, 11.2, 0.85, true], [-8.4, 12.2, 0.6, false]]) {
+    for (const [x, z, scale, complete] of [[-17.4, 12.2, 0.85, true], [-15.8, 13.2, 0.6, false]]) {
       const sm = new THREE.Group();
       sm.add(sphere(0.62 * scale, M.snow, 0, 0.6 * scale, 0, 14));
       sm.add(sphere(0.45 * scale, M.snow, 0, 1.42 * scale, 0, 12));
@@ -1314,18 +1311,18 @@ export function makeVillage(scene) {
       sm.rotation.y = 0.6;
       sports.add(sm);
     }
-    const snowPile = sphere(0.9, M.snow, -9.2, 0.18, 12.6, 12);
+    const snowPile = sphere(0.9, M.snow, -16.6, 0.18, 13.8, 12);
     snowPile.scale.set(1, 0.3, 1);
     sports.add(snowPile);
 
     // snow fort near the snowball fight
     for (let i = 0; i < 4; i++) {
-      sports.add(box(0.5, 0.34, 0.4, M.snow, 4.0 + i * 0.52, 0.17, 11.3));
-      sports.add(box(0.5, 0.3, 0.4, M.snow, 4.0 + i * 0.52, 0.48, 11.3));
+      sports.add(box(0.5, 0.34, 0.4, M.snow, 4.0 + i * 0.52, 0.17, 16.4));
+      sports.add(box(0.5, 0.3, 0.4, M.snow, 4.0 + i * 0.52, 0.48, 16.4));
     }
     for (let i = 0; i < 3; i++) {
-      sports.add(box(0.5, 0.34, 0.4, M.snow, 6.9 + i * 0.52, 0.17, 9.6));
-      sports.add(box(0.5, 0.3, 0.4, M.snow, 6.9 + i * 0.52, 0.48, 9.6));
+      sports.add(box(0.5, 0.34, 0.4, M.snow, 6.9 + i * 0.52, 0.17, 14.8));
+      sports.add(box(0.5, 0.3, 0.4, M.snow, 6.9 + i * 0.52, 0.48, 14.8));
     }
 
     scene.add(sports);
@@ -1340,8 +1337,8 @@ export function makeVillage(scene) {
     // extra decorated trees
     const extraTrees = new THREE.Group();
     const treeSpots = [
-      [-19.2, 9.4, 1.0], [19.4, 8.6, 0.95], [11.6, -12.2, 0.9],
-      [-12.4, -12.6, 0.85], [0.4, -14.6, 0.9], [20.2, -5.2, 0.8], [-20.4, -5.6, 0.85]
+      [-27.4, 10.6, 1.0], [27.6, 9.4, 0.95], [18.0, -19.4, 0.9],
+      [-18.4, -19.8, 0.85], [0.4, -22.0, 0.9]
     ];
     for (const [x, z, s] of treeSpots) extraTrees.add(treeGroup(x, z, s));
     scene.add(extraTrees);

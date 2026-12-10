@@ -33,17 +33,17 @@ renderer.toneMappingExposure = 1.08;
 const scene = new THREE.Scene();
 scene.fog = new THREE.FogExp2(0x0a1122, 0.009);
 
-const camera = new THREE.PerspectiveCamera(46, window.innerWidth / window.innerHeight, 0.1, 400);
+const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 400);
 
 function framing() {
   const aspect = window.innerWidth / window.innerHeight;
   if (aspect < 0.8) {
-    return { position: new THREE.Vector3(0, 11.5, 42), target: new THREE.Vector3(0, 3.4, 0) };
+    return { position: new THREE.Vector3(0, 12.5, 41), target: new THREE.Vector3(0, 2.6, 0) };
   }
   if (aspect < 1.25) {
-    return { position: new THREE.Vector3(0, 9.2, 35), target: new THREE.Vector3(0, 3.2, 0) };
+    return { position: new THREE.Vector3(0, 10.2, 35), target: new THREE.Vector3(0, 2.4, 0) };
   }
-  return { position: new THREE.Vector3(0, 7.6, 30), target: new THREE.Vector3(0, 3.0, 0) };
+  return { position: new THREE.Vector3(0, 8.6, 30), target: new THREE.Vector3(0, 2.2, 0) };
 }
 
 let view = framing();

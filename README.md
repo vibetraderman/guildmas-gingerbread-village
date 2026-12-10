@@ -18,6 +18,9 @@ An interactive 3D gingerbread village on a mountain peak, built for **Stop O** o
 | `STORY.md` | Story bible and content boundaries |
 
 - Six gingerbread houses, a gumdrop arch, a snowman, a lit tree, a waterfall, a stream, falling snow
+- Farm: barn, silo, crop rows, fenced field, hay, coop, sheep, cow, pigs, chickens
+- Sports: ice rink with skaters, ice-ski loop with gates, snowman workshop, snowball fight, kids running
+- Christmas: seven decorated trees, garlands, wreaths, gift pile, sleigh and reindeer, candy-cane path
 - Eight human NPCs, a dog, two cats, four birds, a deer and a rabbit, all doing small jobs
 - Click or tap any house for its story
 - `The village` button opens the charter

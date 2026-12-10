@@ -140,7 +140,7 @@ function makeAurora(scene) {
 }
 
 function makeTerrain(scene) {
-  const geo = new THREE.PlaneGeometry(190, 190, 170, 170);
+  const geo = new THREE.PlaneGeometry(190, 190, 128, 128);
   geo.rotateX(-Math.PI / 2);
 
   const pos = geo.attributes.position;

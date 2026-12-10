@@ -37,12 +37,22 @@ Six workshops keep the last stretch of the gift run moving. A stream leaves the 
 
 ## Residents (NPCs)
 
-Humans: baker (carrying a tray), icing piper, postmaster, skater on the frozen pond, woodcutter, child with a sled, lamplighter, innkeeper sweeping.
-Pets: dog (follows the sled), two cats (fence supervisor, bakery waiter).
+Humans: baker (carrying a tray), icing piper, postmaster, skater on the rink, woodcutter, child with a sled, lamplighter, innkeeper sweeping, farmer walking the rows, shepherd, two skiers, two snowball throwers, two snowman builders, two kids running, three carolers.
+Pets and livestock: dog (follows the sled), two cats, sheep, a cow, two pigs, five chickens, a reindeer.
 Birds: two perched (arch, bakery roof), two circling the peak.
 Others: deer at the treeline, rabbit between the bushes.
 
 Each resident is doing one small, repeatable job. Nobody waits for the player; the village works whether or not anyone is watching.
+
+## Grounds
+
+| Zone | What is there |
+|---|---|
+| Plaza | lit tree, gift pile, garlands between the lamps, candy-cane path |
+| East farm | barn, silo, five crop rows, fenced field, hay bales, trough, barrel, coop |
+| West sports | ice rink with two skaters, ice-ski loop with gates and a skier, snowman workshop |
+| South play | snowball fight between two forts, running kids, sleigh and reindeer |
+| Rim | waterfall off the western edge, stream on the terrace below |
 
 ## Audio
 

@@ -91,7 +91,7 @@ const village = makeVillage(scene);
 
 /* ---------- snow ---------- */
 
-const SNOW_COUNT = 2600;
+const SNOW_COUNT = 2000;
 const snowGeo = new THREE.BufferGeometry();
 {
   const pos = new Float32Array(SNOW_COUNT * 3);

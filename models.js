@@ -10,7 +10,23 @@ async function loadOne(url, name) {
   const root = gltf.scene;
   root.updateMatrixWorld(true);
 
-  const box = new THREE.Box3().setFromObject(root);
+  // Skinned meshes report a bind-pose bounding box that ignores the skeleton
+  // scale, so measure those from the bones instead.
+  let skinned = false;
+  root.traverse((o) => { if (o.isSkinnedMesh) skinned = true; });
+
+  const box = new THREE.Box3();
+  const p = new THREE.Vector3();
+
+  if (skinned) {
+    root.traverse((o) => {
+      if (o.isBone) box.expandByPoint(o.getWorldPosition(p));
+    });
+    if (box.isEmpty()) box.setFromObject(root);
+  } else {
+    box.setFromObject(root);
+  }
+
   const size = new THREE.Vector3();
   box.getSize(size);
   const center = new THREE.Vector3();

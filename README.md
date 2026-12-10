@@ -14,6 +14,8 @@ An interactive 3D gingerbread village on a mountain peak, built for **Stop O** o
 | `village.js` | Houses, props, lamps, NPC rigs and animation |
 | `audio.js` | Procedural music and SFX (WebAudio, no samples) |
 | `assets.js` | Textures, materials, geometry helpers, merge/bake |
+| `models.js` | GLTF loader, normalisation and cloning for the vendored CC0 models |
+| `assets/models/` | Pine trees, sheep, cow, pig, deer, horse, barrel, crate, log (CC0, see `CREDITS.md`) |
 | `story.js` | Village charter, house copy, NPC lines |
 | `STORY.md` | Story bible and content boundaries |
 
@@ -25,6 +27,7 @@ An interactive 3D gingerbread village on a mountain peak, built for **Stop O** o
 - Travel: bridge to a wooded outcrop, watchtower, helipad with a helicopter
 - Camps: two fires with tents, log seats and campers
 - Eight human NPCs, two dogs, four cats, eight sheep, two cows, four pigs, ten chickens, eight birds, two deer and two rabbits, all doing small jobs
+- Trees, livestock and a few props are CC0 GLTF models; everything else is procedural, with a procedural fallback if a model fails to load
 - Click or tap any house for its story
 - `The village` button opens the charter
 - `Sound: on` starts procedural music and SFX (muted by default, gesture required)

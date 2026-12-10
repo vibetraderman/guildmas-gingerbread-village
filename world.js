@@ -6,6 +6,30 @@ const smoothstep = (a, b, x) => {
   return t * t * (3 - 2 * t);
 };
 
+/** Stream centreline in world XZ, from the waterfall pool to the valley. */
+export const STREAM_PATH = [
+  [-41.2, 3.6], [-34.0, 8.6], [-24.0, 12.0], [-12.0, 15.0],
+  [2.0, 17.4], [16.0, 19.2], [30.0, 20.0], [46.0, 20.4]
+];
+
+function distanceToStream(x, z) {
+  let best = Infinity;
+  for (let i = 0; i < STREAM_PATH.length - 1; i++) {
+    const [ax, az] = STREAM_PATH[i];
+    const [bx, bz] = STREAM_PATH[i + 1];
+    const dx = bx - ax;
+    const dz = bz - az;
+    const len2 = dx * dx + dz * dz || 1;
+    let t = ((x - ax) * dx + (z - az) * dz) / len2;
+    t = Math.max(0, Math.min(1, t));
+    const px = ax + dx * t;
+    const pz = az + dz * t;
+    const d = Math.hypot(x - px, z - pz);
+    if (d < best) best = d;
+  }
+  return best;
+}
+
 /** Height of the mountain terrain at a world position. Plateau is flat at y=0. */
 export function heightAt(x, z) {
   const r = Math.hypot(x, z * 0.95);
@@ -21,6 +45,14 @@ export function heightAt(x, z) {
 
   const ridge = smoothstep(74, 130, r);
   h += ridge * (11 + 9 * Math.sin(x * 0.075 + 1.1) * Math.cos(z * 0.055 - 0.4));
+
+  // carve a channel so the stream sits in the ground instead of on top of it
+  const d = distanceToStream(x, z);
+  if (d < 3.8) {
+    const depth = (1 - smoothstep(1.2, 3.8, d)) * 1.7;
+    h -= depth * smoothstep(42, 45.5, r);
+  }
+
   return h;
 }
 
@@ -320,13 +352,16 @@ function makeWater(scene, renderer) {
   scene.add(waterfall);
   materials.push(wfMat);
 
-  // stream: from the pool at the base, along the terrace and toward the viewer
+  // stream: from the pool at the base, along the carved channel toward the viewer
   const pts = [];
-  const path = [
-    [-41.2, 3.6], [-34.0, 8.6], [-24.0, 12.0], [-12.0, 15.0],
-    [2.0, 17.4], [16.0, 19.2], [30.0, 20.0], [46.0, 20.4]
-  ];
-  for (const [x, z] of path) pts.push(new THREE.Vector3(x, heightAt(x, z) + 0.3, z));
+  const guide = new THREE.CatmullRomCurve3(
+    STREAM_PATH.map(([x, z]) => new THREE.Vector3(x, 0, z))
+  );
+  const samples = 220;
+  for (let i = 0; i <= samples; i++) {
+    const p = guide.getPointAt(i / samples);
+    pts.push(new THREE.Vector3(p.x, heightAt(p.x, p.z) + 0.22, p.z));
+  }
   const streamMat = waterMaterial(renderer, { speed: 0.5, tint: 0x74a9c8, foam: 0.9 });
   const stream = new THREE.Mesh(ribbonGeometry(pts, 3.6), streamMat);
   scene.add(stream);

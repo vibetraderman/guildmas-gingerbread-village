@@ -1583,7 +1583,7 @@ export function makeVillage(scene, assets = {}, spawn = () => null) {
     sports.add(gates);
 
     // snowman workshop: two snowmen in progress
-    for (const [x, z, scale, complete] of [[-24.4, 17.2, 0.85, true], [-22.8, 18.2, 0.6, false]]) {
+    for (const [x, z, scale, complete] of [[-29.0, 12.4, 0.85, true], [-27.4, 13.4, 0.6, false]]) {
       const sm = new THREE.Group();
       sm.add(sphere(0.62 * scale, M.snow, 0, 0.6 * scale, 0, 14));
       sm.add(sphere(0.45 * scale, M.snow, 0, 1.42 * scale, 0, 12));
@@ -1602,7 +1602,7 @@ export function makeVillage(scene, assets = {}, spawn = () => null) {
       sm.rotation.y = 0.6;
       sports.add(sm);
     }
-    const snowPile = sphere(0.9, M.snow, -23.6, 0.18, 18.8, 12);
+    const snowPile = sphere(0.9, M.snow, -28.2, 0.18, 14.0, 12);
     snowPile.scale.set(1, 0.3, 1);
     sports.add(snowPile);
 
@@ -1628,6 +1628,12 @@ export function makeVillage(scene, assets = {}, spawn = () => null) {
     // extra decorated trees
     const extraTrees = new THREE.Group();
     const treeSpots = [];
+    const distToBridge = (x, z) => {
+      const ax = 34, az = -8, bx = 96, bz = -62;
+      const dx = bx - ax, dz = bz - az;
+      const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz)));
+      return Math.hypot(x - (ax + dx * t), z - (az + dz * t));
+    };
     {
       let guard = 0;
       while (treeSpots.length < 7 && guard++ < 800) {
@@ -1638,6 +1644,10 @@ export function makeVillage(scene, assets = {}, spawn = () => null) {
         if (x > 23 && z > -11 && z < 13) continue;
         if (x < -25 && z > -12 && z < 13) continue;
         if (z > 18) continue;
+        // keep the helipad and its approach path clear
+        if (Math.hypot(x + 17, z - 24) < 17) continue;
+        // keep the bridge corridor clear
+        if (distToBridge(x, z) < 9) continue;
         if (treeSpots.some(([tx, tz]) => Math.hypot(tx - x, tz - z) < 8.5)) continue;
         treeSpots.push([x, z, 0.8 + Math.random() * 0.4]);
       }
@@ -1891,48 +1901,64 @@ export function makeVillage(scene, assets = {}, spawn = () => null) {
       }
     }
 
+    // piers follow the deck so they never poke through it
+    const deckY = (x) => Math.sin(slope) * x;
     for (let i = 1; i < 7; i++) {
       const x = (len * i) / 7;
+      const top = deckY(x) - 0.15;
+      const pierH = 40;
       for (const side of [-1, 1]) {
-        bridge.add(box(0.35, 44, 0.35, M.rock, x, -22, side * 1.5));
+        bridge.add(box(0.35, pierH, 0.35, M.rock, x, top - pierH / 2, side * 1.5));
       }
-      bridge.add(box(0.5, 0.3, 3.4, M.rock, x, -0.45, 0));
-      bridge.add(box(3.4, 0.2, 0.3, M.rock, x, -0.45, 0));
+      bridge.add(box(0.5, 0.3, 3.4, M.rock, x, top, 0));
+      bridge.add(box(3.4, 0.2, 0.3, M.rock, x, top, 0));
     }
+
+    // abutments at both ends so the deck does not hang in the air
+    bridge.add(box(4.0, 2.2, 4.4, M.rock, 0.4, -1.0, 0));
+    bridge.add(box(4.0, 2.2, 4.4, M.rock, len - 0.4, deckY(len) - 1.0, 0));
 
     bridge.position.copy(BRIDGE.a);
     bridge.rotation.y = yaw;
-    bridge.rotation.z = -slope;
+    bridge.rotation.z = slope;
     scene.add(bridge);
     bake(bridge);
 
+    // flat mesa the bridge lands on
+    const dirN = new THREE.Vector3(dir.x, 0, dir.z).normalize();
+    const mesaCenter = new THREE.Vector3(
+      BRIDGE.b.x + dirN.x * 11,
+      BRIDGE.b.y,
+      BRIDGE.b.z + dirN.z * 11
+    );
+
     const far = new THREE.Group();
-    const peak = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 27, 30, 18), M.rock);
-    peak.position.y = -15;
-    far.add(peak);
-    for (const [x, z, s] of [[8, 5, 4.2], [-9, -3, 3.4], [3, -10, 3.0], [-4, 9, 2.6]]) {
-      const bump = sphere(s, M.rock, x, -1.6, z, 10);
-      bump.scale.y = 0.6;
+    const mesa = new THREE.Mesh(new THREE.CylinderGeometry(13, 20, 26, 20), M.rock);
+    mesa.position.y = -13;
+    far.add(mesa);
+    const cap = new THREE.Mesh(new THREE.CylinderGeometry(13.1, 13.1, 0.5, 20), M.snow);
+    cap.position.y = 0.15;
+    far.add(cap);
+    for (const [x, z, s] of [[7, 6, 3.4], [-8, 4, 2.8], [2, -9, 2.4], [-9, -7, 2.0]]) {
+      const bump = sphere(s, M.rock, x, -1.2, z, 10);
+      bump.scale.y = 0.5;
       far.add(bump);
     }
-    const snowCap = new THREE.Mesh(new THREE.CylinderGeometry(5.5, 9, 2.2, 18), M.snow);
-    snowCap.position.y = -0.4;
-    far.add(snowCap);
-    far.add(box(3.2, 0.18, 3.2, M.rock, 0, 0.05, 0));
-    for (const [x, z, s] of [[-6, 6, 0.8], [7, -2, 0.7], [-2, -8, 0.6], [9, 8, 0.55]]) {
+    // hut and lantern, kept away from the landing
+    far.add(box(2.6, 1.8, 2.2, M.dough, -4.2, 0.9, -3.2));
+    far.add(box(3.0, 0.22, 2.6, M.icing, -4.2, 1.9, -3.2));
+    far.add(box(3.1, 0.12, 2.7, M.snow, -4.2, 2.05, -3.2));
+    far.add(box(0.14, 2.4, 0.14, M.chocolate, 4.6, 1.2, 4.2));
+    far.add(sphere(0.24, M.glow, 4.6, 2.5, 4.2, 8));
+    for (const [x, z, s] of [[-6, 6, 0.85], [6, -4, 0.75], [-8, -1, 0.7], [1, 7, 0.6]]) {
       far.add(treeGroup(x, z, s));
     }
-    far.add(box(2.2, 1.6, 1.8, M.dough, -3.4, 0.8, -2.6));
-    far.add(box(2.5, 0.2, 2.1, M.icing, -3.4, 1.7, -2.6));
-    far.add(box(2.6, 0.1, 2.2, M.snow, -3.4, 1.85, -2.6));
-    far.add(box(0.12, 2.0, 0.12, M.chocolate, 3.2, 1.0, 3.0));
-    far.add(sphere(0.2, M.glow, 3.2, 2.1, 3.0, 8));
-    far.position.set(BRIDGE.b.x + 4.0, BRIDGE.b.y - 1.2, BRIDGE.b.z - 3.0);
+    far.position.copy(mesaCenter);
     scene.add(far);
     bake(far);
 
-    const farLight = new THREE.PointLight(0xffb968, 5, 14, 2);
-    farLight.position.set(far.position.x + 3.2, 2.4, far.position.z + 3.0);
+    const farLight = new THREE.PointLight(0xffb968, 5, 16, 2);
+    farLight.position.set(mesaCenter.x + 4.6, mesaCenter.y + 2.5, mesaCenter.z + 4.2);
     scene.add(farLight);
   }
 
@@ -1955,7 +1981,7 @@ export function makeVillage(scene, assets = {}, spawn = () => null) {
 
     const watch = model("watchtower", 5.0);
     if (watch) {
-      watch.position.set(-26.0, 0, 20.0);
+      watch.position.set(-31.0, 0, 10.0);
       watch.rotation.y = 0.9;
       scene.add(watch);
     }

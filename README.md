@@ -1,6 +1,6 @@
 # Gingerbread Village
 
-A small interactive 3D gingerbread village, built for **Stop O** of Factory's [12 Days of Guildmas](https://factory.com/guildmas).
+An interactive 3D gingerbread village on a mountain peak, built for **Stop O** of Factory's [12 Days of Guildmas](https://factory.com/guildmas). Unofficial fan project.
 
 **Live:** https://vibetraderman.github.io/guildmas-gingerbread-village/
 
@@ -9,13 +9,21 @@ A small interactive 3D gingerbread village, built for **Stop O** of Factory's [1
 | Piece | Notes |
 |---|---|
 | `index.html` | Page shell, import map for Three.js |
-| `app.js` | Scene: houses, candy canes, snowman, tree, snow, click-to-read labels |
-| `styles.css` | HUD, story card, responsive layout |
+| `app.js` | Renderer, camera, lights, snow, interaction, audio wiring |
+| `world.js` | Mountain terrain, waterfall, stream, sky, aurora, clouds |
+| `village.js` | Houses, props, lamps, NPC rigs and animation |
+| `audio.js` | Procedural music and SFX (WebAudio, no samples) |
+| `assets.js` | Textures, materials, geometry helpers, merge/bake |
+| `story.js` | Village charter, house copy, NPC lines |
+| `STORY.md` | Story bible and content boundaries |
 
-- Six gingerbread houses, a gumdrop arch, a snowman, a lit tree, falling snow
+- Six gingerbread houses, a gumdrop arch, a snowman, a lit tree, a waterfall, a stream, falling snow
+- Eight human NPCs, a dog, two cats, four birds, a deer and a rabbit, all doing small jobs
 - Click or tap any house for its story
+- `The village` button opens the charter
+- `Sound: on` starts procedural music and SFX (muted by default, gesture required)
 - Orbit / drag camera, auto-rotate until you touch it
-- `prefers-reduced-motion` respected, no audio
+- `prefers-reduced-motion` respected, adaptive pixel ratio on slow devices
 
 ## Run locally
 

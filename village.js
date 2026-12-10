@@ -6,9 +6,7 @@ import { HOUSES } from "./story.js";
 
 const story = (key) => {
   const s = HOUSES[key];
-  return { title: s.title, body: s.keeper && s.keeper !== "himself" && s.keeper !== "the charter" && s.keeper !== "nobody, officially" && s.keeper !== "the kettle"
-    ? `${s.body}`
-    : s.body, keeper: s.keeper };
+  return { title: s.title, body: s.body, keeper: s.keeper };
 };
 
 /* ---------------- houses ---------------- */

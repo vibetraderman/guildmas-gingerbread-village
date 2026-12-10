@@ -1121,6 +1121,7 @@ function buildNPCs(scene, assets = {}, model = () => null) {
 export function makeVillage(scene, assets = {}, spawn = () => null) {
   const pickables = [];
   const campFires = [];
+  const trafficUpdates = [];
   const model = (key, height, y = 0) => (assets[key] ? spawn(assets[key], height, y) : null);
 
   const houseDefs = [
@@ -1861,89 +1862,104 @@ export function makeVillage(scene, assets = {}, spawn = () => null) {
     bake(patch);
   }
 
-  /* ---------- bridge, tower, helipad, camps ---------- */
+  /* ---------- bridge to the far peak ---------- */
+  const BRIDGE = {
+    a: new THREE.Vector3(34.0, 0.2, -8.0),
+    b: new THREE.Vector3(96.0, -6.2, -62.0)
+  };
   {
-    // ---- bridge to the neighbouring outcrop (east rim) ----
+    const dir = new THREE.Vector3().subVectors(BRIDGE.b, BRIDGE.a);
+    const len = dir.length();
+    const yaw = Math.atan2(-dir.z, dir.x);
+    const slope = Math.atan2(dir.y, Math.hypot(dir.x, dir.z));
+
     const bridge = new THREE.Group();
-    const len = 18.0;
-    const slope = Math.atan2 ? Math.atan2(-3.4, len) : -0.187;
+    bridge.add(box(len, 0.24, 3.6, M.dough, len / 2, 0, 0));
+    bridge.add(box(len, 0.1, 3.8, M.icing, len / 2, 0.17, 0));
 
-    bridge.add(box(len + 1.2, 0.22, 3.4, M.dough, (len + 1.2) / 2, 0, 0));
-    bridge.add(box(len + 1.2, 0.1, 3.6, M.icing, (len + 1.2) / 2, 0.16, 0));
-
-    for (let i = 0; i <= 8; i++) {
-      const t = i / 8;
-      const x = len * t;
+    const bays = Math.round(len / 3.2);
+    for (let i = 0; i <= bays; i++) {
+      const x = (len * i) / bays;
       for (const side of [-1, 1]) {
-        bridge.add(box(0.12, 0.9, 0.12, M.chocolate, x, 0.6, side * 1.6));
-        bridge.add(box(0.12, 0.5, 0.12, M.chocolate, x, 1.15, side * 1.6));
+        bridge.add(box(0.12, 0.95, 0.12, M.chocolate, x, 0.62, side * 1.7));
+        bridge.add(box(0.12, 0.5, 0.12, M.chocolate, x, 1.18, side * 1.7));
       }
-      if (i < 8) {
+      if (i < bays) {
         for (const side of [-1, 1]) {
-          bridge.add(box(len / 8, 0.07, 0.07, M.chocolate, x + len / 16, 1.1, side * 1.6));
+          bridge.add(box(len / bays, 0.07, 0.07, M.chocolate, x + len / bays / 2, 1.12, side * 1.7));
         }
       }
     }
-    for (const t of [0.33, 0.66]) {
-      const x = len * t;
+
+    for (let i = 1; i < 7; i++) {
+      const x = (len * i) / 7;
       for (const side of [-1, 1]) {
-        bridge.add(box(0.22, 14, 0.22, M.rock, x, -7, side * 1.4));
+        bridge.add(box(0.35, 44, 0.35, M.rock, x, -22, side * 1.5));
       }
-      bridge.add(box(0.3, 0.2, 3.2, M.rock, x, -0.4, 0));
+      bridge.add(box(0.5, 0.3, 3.4, M.rock, x, -0.45, 0));
+      bridge.add(box(3.4, 0.2, 0.3, M.rock, x, -0.45, 0));
     }
 
-    bridge.position.set(34.0, 0.15, -8.0);
+    bridge.position.copy(BRIDGE.a);
+    bridge.rotation.y = yaw;
     bridge.rotation.z = -slope;
     scene.add(bridge);
     bake(bridge);
 
-    // outcrop on the far side
-    const outcrop = new THREE.Group();
-    outcrop.add(box(10, 3.2, 9, M.rock, 0, -1.6, 0));
-    outcrop.add(sphere(4.6, M.rock, 1.4, -1.2, -1.0, 10));
-    outcrop.add(sphere(3.8, M.rock, -2.2, -1.6, 1.4, 10));
-    const cap = sphere(4.8, M.snow, 0, 0.1, 0, 14);
-    cap.scale.set(1, 0.18, 1);
-    outcrop.add(cap);
-    for (const [x, z, s] of [[-2.6, -2.2, 0.7], [2.4, -1.8, 0.6], [0.4, 2.6, 0.5]]) {
-      outcrop.add(treeGroup(x, z, s));
+    const far = new THREE.Group();
+    const peak = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 27, 30, 18), M.rock);
+    peak.position.y = -15;
+    far.add(peak);
+    for (const [x, z, s] of [[8, 5, 4.2], [-9, -3, 3.4], [3, -10, 3.0], [-4, 9, 2.6]]) {
+      const bump = sphere(s, M.rock, x, -1.6, z, 10);
+      bump.scale.y = 0.6;
+      far.add(bump);
     }
-    outcrop.add(box(0.12, 2.2, 0.12, M.chocolate, 3.0, 1.1, 2.2));
-    outcrop.add(sphere(0.22, M.glow, 3.0, 2.3, 2.2, 8));
-    outcrop.position.set(56.0, -3.4, -8.0);
-    scene.add(outcrop);
-    bake(outcrop);
+    const snowCap = new THREE.Mesh(new THREE.CylinderGeometry(5.5, 9, 2.2, 18), M.snow);
+    snowCap.position.y = -0.4;
+    far.add(snowCap);
+    far.add(box(3.2, 0.18, 3.2, M.rock, 0, 0.05, 0));
+    for (const [x, z, s] of [[-6, 6, 0.8], [7, -2, 0.7], [-2, -8, 0.6], [9, 8, 0.55]]) {
+      far.add(treeGroup(x, z, s));
+    }
+    far.add(box(2.2, 1.6, 1.8, M.dough, -3.4, 0.8, -2.6));
+    far.add(box(2.5, 0.2, 2.1, M.icing, -3.4, 1.7, -2.6));
+    far.add(box(2.6, 0.1, 2.2, M.snow, -3.4, 1.85, -2.6));
+    far.add(box(0.12, 2.0, 0.12, M.chocolate, 3.2, 1.0, 3.0));
+    far.add(sphere(0.2, M.glow, 3.2, 2.1, 3.0, 8));
+    far.position.set(BRIDGE.b.x + 4.0, BRIDGE.b.y - 1.2, BRIDGE.b.z - 3.0);
+    scene.add(far);
+    bake(far);
+
+    const farLight = new THREE.PointLight(0xffb968, 5, 14, 2);
+    farLight.position.set(far.position.x + 3.2, 2.4, far.position.z + 3.0);
+    scene.add(farLight);
   }
 
+  /* ---------- watchtower + helipad ---------- */
   {
-    // ---- watchtower ----
-    const tower = new THREE.Group();
-    tower.add(new THREE.Mesh(new THREE.CylinderGeometry(2.0, 2.4, 5.4, 8), M.dough).translateY(2.7));
-    for (const y of [0.9, 2.7, 4.5]) {
-      tower.add(new THREE.Mesh(new THREE.CylinderGeometry(2.12, 2.12, 0.18, 8), M.icing).translateY(y));
+    const towerModel = model("tower", 12.5);
+    if (towerModel) {
+      towerModel.position.set(30.0, 0, -18.0);
+      towerModel.rotation.y = -0.5;
+      scene.add(towerModel);
+    } else {
+      const tower = new THREE.Group();
+      tower.add(new THREE.Mesh(new THREE.CylinderGeometry(2.0, 2.4, 5.4, 8), M.dough).translateY(2.7));
+      tower.add(new THREE.Mesh(new THREE.CylinderGeometry(2.9, 2.9, 0.24, 8), M.doughDark).translateY(5.5));
+      tower.add(new THREE.Mesh(new THREE.ConeGeometry(2.2, 2.6, 8), M.icing).translateY(8.0));
+      tower.position.set(30.0, 0, -18.0);
+      scene.add(tower);
+      bake(tower);
     }
-    tower.add(new THREE.Mesh(new THREE.CylinderGeometry(2.9, 2.9, 0.24, 8), M.doughDark).translateY(5.5));
-    for (let i = 0; i < 8; i++) {
-      const a = (i / 8) * Math.PI * 2;
-      tower.add(box(0.1, 0.8, 0.1, M.chocolate, Math.cos(a) * 2.75, 6.0, Math.sin(a) * 2.75));
-    }
-    tower.add(new THREE.Mesh(new THREE.CylinderGeometry(2.8, 2.8, 0.1, 8), M.icing).translateY(6.4));
-    tower.add(new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.7, 2.6, 8), M.dough).translateY(7.7));
-    tower.add(new THREE.Mesh(new THREE.ConeGeometry(2.2, 2.6, 8), M.icing).translateY(10.3));
-    tower.add(new THREE.Mesh(new THREE.ConeGeometry(1.9, 0.7, 8), M.snow).translateY(10.9));
-    tower.add(box(0.08, 1.6, 0.08, M.gold, 0, 11.9, 0));
-    tower.add(box(0.9, 0.5, 0.03, M.giftRed, 0.45, 12.4, 0));
-    // windows
-    for (const [y, a] of [[3.4, 0.4], [4.4, 2.4], [8.2, 0.9], [8.2, 3.9]]) {
-      tower.add(box(0.6, 0.7, 0.1, M.glow, Math.cos(a) * 2.05, y, Math.sin(a) * 2.05));
-    }
-    tower.position.set(30.0, 0, -18.0);
-    scene.add(tower);
-    bake(tower);
-  }
 
-  {
-    // ---- helipad + helicopter ----
+    const watch = model("watchtower", 5.0);
+    if (watch) {
+      watch.position.set(-26.0, 0, 20.0);
+      watch.rotation.y = 0.9;
+      scene.add(watch);
+    }
+
     const pad = new THREE.Group();
     const disc = new THREE.Mesh(new THREE.CylinderGeometry(3.4, 3.4, 0.18, 28), M.rock);
     disc.position.y = 0.09;
@@ -1952,7 +1968,6 @@ export function makeVillage(scene, assets = {}, spawn = () => null) {
     ring.rotation.x = Math.PI / 2;
     ring.position.y = 0.2;
     pad.add(ring);
-    // H marking
     pad.add(box(0.4, 0.04, 1.8, M.icing, -0.7, 0.2, 0));
     pad.add(box(0.4, 0.04, 1.8, M.icing, 0.7, 0.2, 0));
     pad.add(box(1.4, 0.04, 0.4, M.icing, 0, 0.2, 0));
@@ -1966,30 +1981,72 @@ export function makeVillage(scene, assets = {}, spawn = () => null) {
     scene.add(pad);
     bake(pad);
 
-    const heli = new THREE.Group();
-    const cabin = sphere(1.1, M.giftRed, 0, 1.5, 0, 14);
-    cabin.scale.set(1.3, 1, 1);
-    heli.add(cabin);
-    heli.add(box(0.9, 0.9, 1.2, M.giftBlue, 0.9, 1.5, 0));
-    heli.add(box(0.05, 0.5, 1.0, M.giftBlue, 1.36, 1.5, 0));
-    heli.add(box(0.4, 0.4, 0.4, M.doughDark, -1.7, 1.7, 0));
-    heli.add(box(0.1, 1.3, 0.1, M.doughDark, -2.4, 2.2, 0));
-    heli.add(box(1.6, 0.06, 0.06, M.chocolate, -2.4, 2.85, 0));
-    heli.add(box(0.08, 0.5, 0.08, M.chocolate, 0, 2.5, 0));
-    for (const side of [-1, 1]) {
-      heli.add(box(1.8, 0.08, 0.08, M.chocolate, 0, 0.6, side * 0.9));
-      heli.add(box(0.08, 0.5, 0.08, M.chocolate, 0.7, 0.85, side * 0.9));
+    const heli = model("helicopter", 2.8);
+    if (heli) {
+      heli.position.set(-17.0, 0.2, 24.0);
+      heli.rotation.y = 0.9;
+      scene.add(heli);
+    } else {
+      const fallback = new THREE.Group();
+      fallback.add(sphere(1.1, M.giftRed, 0, 1.5, 0, 14));
+      fallback.add(box(0.9, 0.9, 1.2, M.giftBlue, 0.9, 1.5, 0));
+      fallback.add(box(1.6, 0.06, 0.06, M.chocolate, -1.8, 2.6, 0));
+      fallback.position.set(-17.0, 0.2, 24.0);
+      scene.add(fallback);
+      bake(fallback);
     }
-    const rotor = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.03, 0.16), M.chocolate);
-    heli.position.set(-17.0, 0.2, 24.0);
-    heli.rotation.y = 0.6;
-    scene.add(heli);
-    bake(heli);
+  }
 
-    rotor.position.set(-17.0, 3.0, 24.0);
-    rotor.rotation.y = 0.6;
-    scene.add(rotor);
-    scene.userData.rotor = rotor;
+  /* ---------- bridge traffic ---------- */
+  {
+    const carriage = model("carriage", 2.3);
+    const coachHorse = model("horse", 2.2);
+    const riderHorse = model("horse", 2.1);
+    const dir = new THREE.Vector3().subVectors(BRIDGE.b, BRIDGE.a);
+    const yaw = Math.atan2(-dir.z, dir.x);
+
+    if (carriage && coachHorse) {
+      scene.add(carriage, coachHorse);
+      trafficUpdates.push((t) => {
+        const cycle = (t * 0.02) % 2;
+        const u = cycle <= 1 ? cycle : 2 - cycle;
+        const forward = cycle <= 1;
+        const px = BRIDGE.a.x + dir.x * u;
+        const pz = BRIDGE.a.z + dir.z * u;
+        const py = BRIDGE.a.y + dir.y * u;
+        const turn = yaw + (forward ? 0 : Math.PI);
+
+        carriage.position.set(px, py + 0.1, pz);
+        carriage.rotation.y = turn;
+
+        const hx = px + (forward ? 1 : -1) * Math.cos(yaw) * 2.9;
+        const hz = pz - (forward ? 1 : -1) * Math.sin(yaw) * 2.9;
+        coachHorse.position.set(hx, py + 0.1, hz);
+        coachHorse.rotation.y = turn;
+        coachHorse.position.y = py + 0.1 + Math.abs(Math.sin(t * 5)) * 0.02;
+      });
+    }
+
+    if (riderHorse) {
+      scene.add(riderHorse);
+      const rider = simpleHuman({ coat: 0x8a5a3c, hat: 0x35507f, scarf: 0xb8342f, scale: 0.95 });
+      rider.position.y = 1.5;
+      riderHorse.add(rider);
+      trafficUpdates.push((t) => {
+        const cycle = (t * 0.026 + 1) % 2;
+        const u = cycle <= 1 ? cycle : 2 - cycle;
+        const forward = cycle <= 1;
+        const side = 1.1;
+        const nx = -dir.z / Math.hypot(dir.x, dir.z);
+        const nz = dir.x / Math.hypot(dir.x, dir.z);
+        riderHorse.position.set(
+          BRIDGE.a.x + dir.x * u + nx * side,
+          BRIDGE.a.y + dir.y * u + 0.1 + Math.abs(Math.sin(t * 6)) * 0.02,
+          BRIDGE.a.z + dir.z * u + nz * side
+        );
+        riderHorse.rotation.y = yaw + (forward ? 0 : Math.PI);
+      });
+    }
   }
 
   /* ---------- camps ---------- */
@@ -2103,6 +2160,7 @@ export function makeVillage(scene, assets = {}, spawn = () => null) {
         s.scale.setScalar(0.5 + p * 1.5);
       }
       for (const fn of npcUpdates) fn(t, dt);
+      for (const fn of trafficUpdates) fn(t, dt);
     }
   };
 }

@@ -39,12 +39,12 @@ const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerH
 function framing() {
   const aspect = window.innerWidth / window.innerHeight;
   if (aspect < 0.8) {
-    return { position: new THREE.Vector3(0, 34, 104), target: new THREE.Vector3(0, 3.8, 0) };
+    return { position: new THREE.Vector3(4, 38, 118), target: new THREE.Vector3(8, 2.5, -12) };
   }
   if (aspect < 1.25) {
-    return { position: new THREE.Vector3(0, 29, 90), target: new THREE.Vector3(0, 3.6, 0) };
+    return { position: new THREE.Vector3(4, 33, 103), target: new THREE.Vector3(8, 2.6, -12) };
   }
-  return { position: new THREE.Vector3(0, 24, 78), target: new THREE.Vector3(0, 3.4, 0) };
+  return { position: new THREE.Vector3(4, 27, 88), target: new THREE.Vector3(8, 2.8, -12) };
 }
 
 let view = framing();

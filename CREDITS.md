@@ -13,6 +13,11 @@ All third-party models are vendored in `assets/models/` and optimised (textures 
 | `barrel.glb` | Barrel | Quaternius | CC0 | https://poly.pizza |
 | `crate.glb` | Crate | Quaternius | CC0 | https://poly.pizza |
 | `log.glb` | Log | Quaternius | CC0 | https://poly.pizza |
+| `tower-b.glb` | Watchtower | Quaternius | CC0 | https://poly.pizza |
+| `watchtower-a.glb` | Small watch post | Quaternius | CC0 | https://poly.pizza |
+| `carriage.glb` | Carriage | Quaternius | CC0 | https://poly.pizza |
+| `wagon.glb` | Wagon | Quaternius | CC0 | https://poly.pizza |
+| `helicopter.glb` | Helicopter | jeremy (Poly Pizza) | CC-BY | https://poly.pizza/m/eb7b31pjGtQ |
 
 CC0 requires no attribution; the table is kept so the source is traceable.
 

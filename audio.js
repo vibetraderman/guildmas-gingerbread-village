@@ -12,6 +12,21 @@ const CHORDS = [
 
 const BELLS = [587.33, 659.25, 739.99, 880.0, 987.77, 1174.66];
 
+/**
+ * "Jingle Bells" (James Lord Pierpont, 1857) is public domain.
+ * Semitone offset from C4 + length in beats.
+ */
+const CAROL = [
+  [4, 1], [4, 1], [4, 2],
+  [4, 1], [4, 1], [4, 2],
+  [4, 1], [7, 1], [0, 1.5], [2, 0.5], [4, 4],
+  [5, 1], [5, 1], [5, 1.5], [5, 0.5],
+  [5, 1], [4, 1], [4, 1], [4, 0.5], [4, 0.5],
+  [4, 1], [2, 1], [2, 1], [4, 1],
+  [2, 2], [7, 2]
+];
+const CAROL_BEAT = 0.36;
+
 export class VillageAudio {
   constructor() {
     this.ctx = null;
@@ -20,6 +35,7 @@ export class VillageAudio {
     this.chordIndex = 0;
     this.nextBell = 0;
     this.nextChord = 0;
+    this.nextCarol = 0;
     this.timer = null;
     this.voices = [];
     this.noiseBuffer = null;
@@ -42,7 +58,8 @@ export class VillageAudio {
 
     this.noiseBuffer = this.makeNoise(2.5);
     this.startBeds();
-    this.nextBell = this.ctx.currentTime + 1.5;
+    this.nextBell = this.ctx.currentTime + 3.0;
+    this.nextCarol = this.ctx.currentTime + 4.0;
     this.nextChord = this.ctx.currentTime + 0.1;
     this.timer = setInterval(() => this.schedule(), 200);
   }
@@ -100,7 +117,7 @@ export class VillageAudio {
     const notes = CHORDS[index % CHORDS.length];
     const gain = ctx.createGain();
     gain.gain.setValueAtTime(0, when);
-    gain.gain.linearRampToValueAtTime(0.12, when + duration * 0.35);
+    gain.gain.linearRampToValueAtTime(0.085, when + duration * 0.35);
     gain.gain.linearRampToValueAtTime(0, when + duration);
 
     const filter = ctx.createBiquadFilter();
@@ -165,11 +182,57 @@ export class VillageAudio {
       this.voices = this.voices.filter((v) => v.gain.gain.value > 0.0001 || v.oscs[0].context.currentTime < this.nextChord);
     }
 
+    if (now >= this.nextCarol) {
+      const total = this.playCarol(this.nextCarol);
+      this.nextCarol += total + 7 + Math.random() * 4;
+    }
+
     if (now >= this.nextBell) {
       const freq = BELLS[Math.floor(Math.random() * BELLS.length)];
-      this.bell(this.nextBell, freq, 0.4 + Math.random() * 0.5);
-      this.nextBell += 1.6 + Math.random() * 2.6;
+      this.bell(this.nextBell, freq, 0.25 + Math.random() * 0.3);
+      this.nextBell += 3.2 + Math.random() * 4.5;
     }
+  }
+
+  /** Soft music-box bells playing a public-domain carol. Returns its length in seconds. */
+  playCarol(when) {
+    const ctx = this.ctx;
+    let t = when;
+
+    for (const [semi, beats] of CAROL) {
+      const dur = beats * CAROL_BEAT;
+      if (semi !== null) {
+        const freq = 261.63 * Math.pow(2, semi / 12);
+
+        const osc = ctx.createOscillator();
+        osc.type = "triangle";
+        osc.frequency.value = freq;
+
+        const gain = ctx.createGain();
+        gain.gain.setValueAtTime(0.0001, t);
+        gain.gain.linearRampToValueAtTime(0.075, t + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, t + Math.max(0.45, dur * 1.6));
+
+        const delay = ctx.createDelay(0.5);
+        delay.delayTime.value = 0.26;
+        const fb = ctx.createGain();
+        fb.gain.value = 0.3;
+        const wet = ctx.createGain();
+        wet.gain.value = 0.3;
+
+        osc.connect(gain);
+        gain.connect(this.master);
+        gain.connect(delay);
+        delay.connect(fb).connect(delay);
+        delay.connect(wet).connect(this.master);
+
+        osc.start(t);
+        osc.stop(t + Math.max(0.5, dur * 1.8));
+      }
+      t += dur;
+    }
+
+    return t - when;
   }
 
   async enable() {

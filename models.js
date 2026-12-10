@@ -75,7 +75,12 @@ export async function loadAssets(base = "./assets/models/") {
     ["horse", "horse"],
     ["barrel", "barrel"],
     ["crate", "crate"],
-    ["log", "log"]
+    ["log", "log"],
+    ["tower-b", "tower"],
+    ["watchtower-a", "watchtower"],
+    ["carriage", "carriage"],
+    ["wagon", "wagon"],
+    ["helicopter", "helicopter"]
   ];
 
   const results = await Promise.all(
@@ -100,6 +105,11 @@ export async function loadAssets(base = "./assets/models/") {
     barrel: byFile.barrel,
     crate: byFile.crate,
     log: byFile.log,
+    tower: byFile["tower-b"],
+    watchtower: byFile["watchtower-a"],
+    carriage: byFile.carriage,
+    wagon: byFile.wagon,
+    helicopter: byFile.helicopter,
     loaded: results.filter(Boolean).length
   };
 }

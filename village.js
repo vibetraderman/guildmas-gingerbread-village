@@ -1068,6 +1068,51 @@ function buildNPCs(scene) {
     });
   }
 
+  // ---- campers, pilot, bridge keeper ----
+  {
+    const campers = [];
+    const campSpots = [
+      [26.2, -25.6, 0.5], [28.0, -28.4, 2.4],
+      [-14.2, -32.8, -0.7], [-11.8, -35.2, 1.9]
+    ];
+    campSpots.forEach(([x, z, rot], i) => {
+      const c = simpleHuman({
+        coat: [0xb8342f, 0x35507f, 0x3f9e63, 0x8a5a3c][i],
+        hat: [0xfdf6ec, 0xf0c24a, 0xb8342f, 0x6f8fb8][i],
+        scarf: [0xf0c24a, 0xef8fb4, 0xfdf6ec, 0x3f9e63][i],
+        scale: 0.95
+      });
+      c.position.set(x, 0, z);
+      c.rotation.y = rot;
+      scene.add(c);
+      campers.push(c);
+    });
+    updates.push((t) => {
+      campers.forEach((c, i) => {
+        c.rotation.z = Math.sin(t * 0.9 + i * 1.3) * 0.05;
+        c.position.y = Math.abs(Math.sin(t * 0.9 + i * 1.3)) * 0.015;
+      });
+    });
+
+    const pilot = simpleHuman({ coat: 0x35507f, hat: 0xfdf6ec, scarf: 0xb8342f, scale: 0.95 });
+    pilot.position.set(-13.4, 0, 22.4);
+    pilot.rotation.y = 1.2;
+    scene.add(pilot);
+    updates.push((t) => {
+      pilot.rotation.z = Math.sin(t * 1.4) * 0.06;
+      pilot.rotation.y = 1.2 + Math.sin(t * 0.6) * 0.3;
+    });
+
+    const keeper = simpleHuman({ coat: 0x4a5a6b, hat: 0x8a5733, scarf: 0xf0c24a, scale: 0.95 });
+    keeper.position.set(1.8, 0, -38.6);
+    keeper.rotation.y = 0.1;
+    scene.add(keeper);
+    updates.push((t) => {
+      keeper.rotation.y = 0.1 + Math.sin(t * 0.45) * 0.35;
+      keeper.position.y = Math.abs(Math.sin(t * 1.1)) * 0.012;
+    });
+  }
+
   return updates;
 }
 
@@ -1075,6 +1120,7 @@ function buildNPCs(scene) {
 
 export function makeVillage(scene) {
   const pickables = [];
+  const campFires = [];
 
   const houseDefs = [
     { key: "bakery", x: -15.0, z: -9.0 },
@@ -1803,12 +1849,242 @@ export function makeVillage(scene) {
     bake(patch);
   }
 
+  /* ---------- bridge, tower, helipad, camps ---------- */
+  {
+    // ---- bridge to the neighbouring outcrop ----
+    const bridge = new THREE.Group();
+    const startZ = -41.0, endZ = -58.0;
+    const startY = 0.15, endY = -3.2;
+    const len = Math.abs(endZ - startZ);
+    const slope = Math.atan2(endY - startY, len);
+
+    const deckMesh = box(3.4, 0.22, len + 1.2, M.dough, 0, 0, -(len + 1.2) / 2);
+    deckMesh.position.set(0, 0, 0);
+    bridge.add(deckMesh);
+    bridge.add(box(3.6, 0.1, len + 1.2, M.icing, 0, 0.16, -(len + 1.2) / 2));
+
+    for (let i = 0; i <= 8; i++) {
+      const t = i / 8;
+      const z = -(len * t);
+      for (const side of [-1, 1]) {
+        bridge.add(box(0.12, 0.9, 0.12, M.chocolate, side * 1.6, 0.6, z));
+        bridge.add(box(0.12, 0.5, 0.12, M.chocolate, side * 1.6, 1.15, z));
+      }
+      if (i < 8) {
+        for (const side of [-1, 1]) {
+          bridge.add(box(0.07, 0.07, len / 8, M.chocolate, side * 1.6, 1.1, z - len / 16));
+        }
+      }
+    }
+    // support pylons
+    for (const t of [0.33, 0.66]) {
+      const z = -(len * t);
+      for (const side of [-1, 1]) {
+        bridge.add(box(0.22, 12, 0.22, M.rock, side * 1.4, -6, z));
+      }
+      bridge.add(box(3.2, 0.2, 0.3, M.rock, 0, -0.4, z));
+    }
+
+    bridge.position.set(0, startY, startZ);
+    bridge.rotation.x = -slope;
+    scene.add(bridge);
+    bake(bridge);
+
+    // outcrop on the far side
+    const outcrop = new THREE.Group();
+    outcrop.add(box(9, 3.2, 9, M.rock, 0, -1.6, 0));
+    outcrop.add(sphere(4.6, M.rock, 1.4, -1.2, -1.0, 10));
+    outcrop.add(sphere(3.8, M.rock, -2.2, -1.6, 1.4, 10));
+    const cap = sphere(4.8, M.snow, 0, 0.1, 0, 14);
+    cap.scale.set(1, 0.18, 1);
+    outcrop.add(cap);
+    for (const [x, z, s] of [[-2.6, -2.2, 0.7], [2.4, -1.8, 0.6], [0.4, 2.6, 0.5]]) {
+      outcrop.add(treeGroup(x, z, s));
+    }
+    outcrop.add(box(0.12, 2.2, 0.12, M.chocolate, 3.0, 1.1, 2.2));
+    outcrop.add(sphere(0.22, M.glow, 3.0, 2.3, 2.2, 8));
+    outcrop.position.set(0, -3.4, -63.0);
+    scene.add(outcrop);
+    bake(outcrop);
+  }
+
+  {
+    // ---- watchtower ----
+    const tower = new THREE.Group();
+    tower.add(new THREE.Mesh(new THREE.CylinderGeometry(2.0, 2.4, 5.4, 8), M.dough).translateY(2.7));
+    for (const y of [0.9, 2.7, 4.5]) {
+      tower.add(new THREE.Mesh(new THREE.CylinderGeometry(2.12, 2.12, 0.18, 8), M.icing).translateY(y));
+    }
+    tower.add(new THREE.Mesh(new THREE.CylinderGeometry(2.9, 2.9, 0.24, 8), M.doughDark).translateY(5.5));
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2;
+      tower.add(box(0.1, 0.8, 0.1, M.chocolate, Math.cos(a) * 2.75, 6.0, Math.sin(a) * 2.75));
+    }
+    tower.add(new THREE.Mesh(new THREE.CylinderGeometry(2.8, 2.8, 0.1, 8), M.icing).translateY(6.4));
+    tower.add(new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.7, 2.6, 8), M.dough).translateY(7.7));
+    tower.add(new THREE.Mesh(new THREE.ConeGeometry(2.2, 2.6, 8), M.icing).translateY(10.3));
+    tower.add(new THREE.Mesh(new THREE.ConeGeometry(1.9, 0.7, 8), M.snow).translateY(10.9));
+    tower.add(box(0.08, 1.6, 0.08, M.gold, 0, 11.9, 0));
+    tower.add(box(0.9, 0.5, 0.03, M.giftRed, 0.45, 12.4, 0));
+    // windows
+    for (const [y, a] of [[3.4, 0.4], [4.4, 2.4], [8.2, 0.9], [8.2, 3.9]]) {
+      tower.add(box(0.6, 0.7, 0.1, M.glow, Math.cos(a) * 2.05, y, Math.sin(a) * 2.05));
+    }
+    tower.position.set(30.0, 0, -18.0);
+    scene.add(tower);
+    bake(tower);
+  }
+
+  {
+    // ---- helipad + helicopter ----
+    const pad = new THREE.Group();
+    const disc = new THREE.Mesh(new THREE.CylinderGeometry(3.4, 3.4, 0.18, 28), M.rock);
+    disc.position.y = 0.09;
+    pad.add(disc);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(3.0, 0.08, 6, 30), M.icing);
+    ring.rotation.x = Math.PI / 2;
+    ring.position.y = 0.2;
+    pad.add(ring);
+    // H marking
+    pad.add(box(0.4, 0.04, 1.8, M.icing, -0.7, 0.2, 0));
+    pad.add(box(0.4, 0.04, 1.8, M.icing, 0.7, 0.2, 0));
+    pad.add(box(1.4, 0.04, 0.4, M.icing, 0, 0.2, 0));
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2;
+      pad.add(sphere(0.12, M.glow, Math.cos(a) * 3.3, 0.22, Math.sin(a) * 3.3, 8));
+    }
+    pad.add(box(0.1, 3.0, 0.1, M.chocolate, 4.4, 1.5, 0));
+    pad.add(box(0.9, 0.35, 0.03, M.giftRed, 4.85, 2.9, 0));
+    pad.position.set(-17.0, 0, 24.0);
+    scene.add(pad);
+    bake(pad);
+
+    const heli = new THREE.Group();
+    const cabin = sphere(1.1, M.giftRed, 0, 1.5, 0, 14);
+    cabin.scale.set(1.3, 1, 1);
+    heli.add(cabin);
+    heli.add(box(0.9, 0.9, 1.2, M.giftBlue, 0.9, 1.5, 0));
+    heli.add(box(0.05, 0.5, 1.0, M.giftBlue, 1.36, 1.5, 0));
+    heli.add(box(0.4, 0.4, 0.4, M.doughDark, -1.7, 1.7, 0));
+    heli.add(box(0.1, 1.3, 0.1, M.doughDark, -2.4, 2.2, 0));
+    heli.add(box(1.6, 0.06, 0.06, M.chocolate, -2.4, 2.85, 0));
+    heli.add(box(0.08, 0.5, 0.08, M.chocolate, 0, 2.5, 0));
+    for (const side of [-1, 1]) {
+      heli.add(box(1.8, 0.08, 0.08, M.chocolate, 0, 0.6, side * 0.9));
+      heli.add(box(0.08, 0.5, 0.08, M.chocolate, 0.7, 0.85, side * 0.9));
+    }
+    const rotor = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.03, 0.16), M.chocolate);
+    heli.position.set(-17.0, 0.2, 24.0);
+    heli.rotation.y = 0.6;
+    scene.add(heli);
+    bake(heli);
+
+    rotor.position.set(-17.0, 3.0, 24.0);
+    rotor.rotation.y = 0.6;
+    scene.add(rotor);
+    scene.userData.rotor = rotor;
+  }
+
+  /* ---------- camps ---------- */
+  {
+    const camp = (x, z, rot) => {
+      const g = new THREE.Group();
+
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * Math.PI * 2;
+        g.add(sphere(0.22, M.rock, Math.cos(a) * 0.85, 0.12, Math.sin(a) * 0.85, 8));
+      }
+      for (let i = 0; i < 4; i++) {
+        const log = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 1.1, 6), M.chocolate);
+        log.rotation.z = Math.PI / 2;
+        log.rotation.y = (i / 4) * Math.PI;
+        log.position.set(0, 0.12, 0);
+        g.add(log);
+      }
+      const flame = new THREE.Mesh(new THREE.ConeGeometry(0.42, 1.1, 8), M.glow);
+      flame.position.y = 0.7;
+      g.add(flame);
+
+      for (const side of [-1, 1]) {
+        g.add(box(0.22, 0.22, 1.1, M.chocolate, side * 1.9, 0.22, 0.4));
+      }
+
+      // tents
+      for (const [tx, tz, trot] of [[2.4, 1.6, 0.4], [-2.6, 1.4, -0.5]]) {
+        const tent = new THREE.Group();
+        const shape = new THREE.Shape();
+        shape.moveTo(-1.0, 0);
+        shape.lineTo(1.0, 0);
+        shape.lineTo(0, 1.3);
+        shape.closePath();
+        const geo = new THREE.ExtrudeGeometry(shape, { depth: 1.6, bevelEnabled: false });
+        geo.translate(0, 0, -0.8);
+        tent.add(new THREE.Mesh(geo, M.giftGreen));
+        tent.add(box(2.0, 0.08, 1.7, M.snow, 0, 1.32, 0));
+        tent.position.set(tx, 0, tz);
+        tent.rotation.y = trot;
+        g.add(tent);
+      }
+
+      // marshmallow sticks
+      for (const side of [-1, 1]) {
+        const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 1.4, 4), M.chocolate);
+        stick.position.set(side * 0.55, 0.55, 0.7);
+        stick.rotation.x = 0.9;
+        stick.rotation.z = side * 0.2;
+        g.add(stick);
+        g.add(sphere(0.07, M.icing, side * 0.62, 1.0, 1.1, 6));
+      }
+
+      g.position.set(x, 0, z);
+      g.rotation.y = rot;
+      scene.add(g);
+      bake(g);
+      return g;
+    };
+
+    camp(27.0, -27.0, 0.5);
+    camp(-13.0, -34.0, -0.7);
+
+    const fireTex = canvasTexture(64, (ctx, s) => {
+      const g = ctx.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2);
+      g.addColorStop(0, "rgba(255,214,150,0.9)");
+      g.addColorStop(0.35, "rgba(255,150,70,0.4)");
+      g.addColorStop(1, "rgba(255,120,40,0)");
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, s, s);
+    });
+
+    for (const [x, z] of [[27.0, -27.0], [-13.0, -34.0]]) {
+      const light = new THREE.PointLight(0xff9a4a, 7, 11, 2);
+      light.position.set(x, 1.3, z);
+      scene.add(light);
+
+      const sprite = new THREE.Sprite(new THREE.SpriteMaterial({
+        map: fireTex, transparent: true, depthWrite: false,
+        blending: THREE.AdditiveBlending, opacity: 0.8
+      }));
+      sprite.scale.set(2.4, 2.4, 1);
+      sprite.position.set(x, 1.1, z);
+      scene.add(sprite);
+
+      campFires.push({ light, sprite, seed: Math.random() * 10 });
+    }
+  }
+
   const npcUpdates = buildNPCs(scene);
 
   return {
     pickables,
     update(t, dt) {
       star.rotation.y += dt * 0.6;
+      if (scene.userData.rotor) scene.userData.rotor.rotation.y += dt * 7;
+      for (const f of campFires) {
+        const flicker = 0.78 + Math.sin(t * 7.3 + f.seed) * 0.12 + Math.sin(t * 13.1 + f.seed * 2) * 0.08;
+        f.light.intensity = 6 + flicker * 3;
+        f.sprite.material.opacity = 0.55 + flicker * 0.35;
+        f.sprite.scale.setScalar(2.0 + flicker * 0.7);
+      }
       for (let i = 0; i < lampGlow.length; i++) {
         lampGlow[i].material.opacity = 0.62 + Math.sin(t * 2.1 + i * 1.7) * 0.13;
       }

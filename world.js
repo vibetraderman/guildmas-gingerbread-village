@@ -12,14 +12,14 @@ export function heightAt(x, z) {
   const plateau = Math.sin(x * 0.4) * 0.045 + Math.cos(z * 0.35) * 0.045;
   const valley =
     -9
-    - smoothstep(32, 52, r) * 6
+    - smoothstep(44, 70, r) * 6
     + Math.sin(x * 0.11) * 1.1
     + Math.cos(z * 0.09) * 0.9
     + Math.sin((x + z) * 0.06) * 1.4;
-  const rim = smoothstep(29, 33, r);
+  const rim = smoothstep(41, 46, r);
   let h = plateau * (1 - rim) + valley * rim;
 
-  const ridge = smoothstep(56, 100, r);
+  const ridge = smoothstep(74, 130, r);
   h += ridge * (11 + 9 * Math.sin(x * 0.075 + 1.1) * Math.cos(z * 0.055 - 0.4));
   return h;
 }
@@ -140,7 +140,7 @@ function makeAurora(scene) {
 }
 
 function makeTerrain(scene) {
-  const geo = new THREE.PlaneGeometry(250, 250, 150, 150);
+  const geo = new THREE.PlaneGeometry(360, 360, 170, 170);
   geo.rotateX(-Math.PI / 2);
 
   const pos = geo.attributes.position;
@@ -270,7 +270,7 @@ function makeWater(scene, renderer) {
   const wfMat = waterMaterial(renderer, { speed: 1.15, tint: 0x8fc4dd, foam: 1.4, vertical: true });
   const wfGeo = new THREE.PlaneGeometry(3.4, 10.2, 1, 1);
   const waterfall = new THREE.Mesh(wfGeo, wfMat);
-  waterfall.position.set(-29.4, -4.4, 3.2);
+  waterfall.position.set(-41.4, -4.4, 3.2);
   waterfall.rotation.y = 0.38;
   waterfall.rotation.x = 0.05;
   scene.add(waterfall);
@@ -279,8 +279,8 @@ function makeWater(scene, renderer) {
   // stream: from the pool at the base, along the terrace and toward the viewer
   const pts = [];
   const path = [
-    [-29.2, 3.6], [-24.0, 6.6], [-16.0, 9.6], [-7.0, 12.0],
-    [2.0, 14.0], [12.0, 15.6], [24.0, 16.4], [38.0, 16.8]
+    [-41.2, 3.6], [-34.0, 8.6], [-24.0, 12.0], [-12.0, 15.0],
+    [2.0, 17.4], [16.0, 19.2], [30.0, 20.0], [46.0, 20.4]
   ];
   for (const [x, z] of path) pts.push(new THREE.Vector3(x, heightAt(x, z) + 0.3, z));
   const streamMat = waterMaterial(renderer, { speed: 0.5, tint: 0x74a9c8, foam: 0.9 });
@@ -292,15 +292,15 @@ function makeWater(scene, renderer) {
   const poolMat = waterMaterial(renderer, { speed: 0.25, tint: 0x74a9c8, foam: 0.6 });
   const pool = new THREE.Mesh(new THREE.CircleGeometry(3.4, 28), poolMat);
   pool.rotation.x = -Math.PI / 2;
-  pool.position.set(-29.4, heightAt(-29.4, 3.6) + 0.35, 3.6);
+  pool.position.set(-41.4, heightAt(-41.4, 3.6) + 0.35, 3.6);
   scene.add(pool);
   materials.push(poolMat);
 
   // rock lip under the fall
   const lip = new THREE.Group();
-  lip.add(box(5.2, 1.2, 2.4, M.rock, -29.0, -0.7, 3.2));
-  lip.add(box(2.8, 0.9, 1.5, M.rock, -27.6, -1.0, 1.4));
-  lip.add(box(2.6, 0.8, 1.3, M.rock, -27.8, -1.1, 5.0));
+  lip.add(box(5.2, 1.2, 2.4, M.rock, -41.0, -0.7, 3.2));
+  lip.add(box(2.8, 0.9, 1.5, M.rock, -39.6, -1.0, 1.4));
+  lip.add(box(2.6, 0.8, 1.3, M.rock, -39.8, -1.1, 5.0));
   scene.add(lip);
   bake(lip);
 
@@ -319,8 +319,8 @@ function makeWater(scene, renderer) {
     const sp = new THREE.Sprite(new THREE.SpriteMaterial({
       map: mistTex, transparent: true, depthWrite: false, opacity: 0.3
     }));
-    const baseY = heightAt(-29.4, 3.6) + 0.6;
-    sp.position.set(-29.4 + (Math.random() - 0.5) * 4.6, baseY + Math.random() * 2.5, 3.6 + (Math.random() - 0.5) * 2);
+    const baseY = heightAt(-41.4, 3.6) + 0.6;
+    sp.position.set(-41.4 + (Math.random() - 0.5) * 4.6, baseY + Math.random() * 2.5, 3.6 + (Math.random() - 0.5) * 2);
     sp.scale.setScalar(3 + Math.random() * 3);
     sp.userData = { baseY, offset: Math.random() };
     scene.add(sp);
@@ -346,7 +346,7 @@ function makeClouds(scene) {
       map: tex, transparent: true, depthWrite: false, opacity: 0.35
     }));
     const angle = Math.random() * Math.PI * 2;
-    const radius = 34 + Math.random() * 60;
+    const radius = 46 + Math.random() * 80;
     sp.position.set(Math.cos(angle) * radius, -12 + Math.random() * 4, Math.sin(angle) * radius - 10);
     sp.scale.set(24 + Math.random() * 22, 10 + Math.random() * 8, 1);
     scene.add(sp);

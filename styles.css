@@ -156,6 +156,14 @@ h1 {
 .card h2 { margin: 0 0 6px; font-size: 1.12rem; }
 .card p { margin: 0; font-size: 0.86rem; line-height: 1.45; color: var(--ink-dim); }
 
+.card-keeper {
+  margin: 0 0 8px;
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #f7c873;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .card { animation: none; }
 }

@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Gingerbread Village · 12 Days of Guildmas</title>
-  <meta name="description" content="A little gingerbread village built for Stop O of Factory's 12 Days of Guildmas." />
+  <meta name="description" content="A little gingerbread village on a mountain peak, built for Stop O of Factory's 12 Days of Guildmas. Unofficial fan project." />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8D%AA%3C/text%3E%3C/svg%3E" />
   <link rel="stylesheet" href="./styles.css" />
   <script type="importmap">
@@ -17,28 +17,31 @@
   </script>
 </head>
 <body>
-  <canvas id="scene" aria-label="Interactive 3D gingerbread village"></canvas>
+  <canvas id="scene" aria-label="Interactive 3D gingerbread village on a mountain peak"></canvas>
 
   <header class="hud hud-top">
     <p class="eyebrow">12 Days of Guildmas · Stop O</p>
     <h1>Gingerbread Village</h1>
-    <p class="sub">Drag to look around. Click a house.</p>
+    <p class="sub">Outpost 6 · Kettlefall Peak. Drag to look around, click a house.</p>
   </header>
 
   <div class="hud hud-controls">
-    <button id="btn-reset" type="button">Reset view</button>
+    <button id="btn-about" type="button">The village</button>
     <button id="btn-snow" type="button" aria-pressed="true">Snow: on</button>
+    <button id="btn-sound" type="button" aria-pressed="false">Sound: off</button>
+    <button id="btn-reset" type="button">Reset view</button>
   </div>
 
   <aside id="card" class="card" hidden>
     <button id="card-close" class="card-close" type="button" aria-label="Close">×</button>
     <p class="card-kicker">Now visiting</p>
     <h2 id="card-title"></h2>
+    <p id="card-keeper" class="card-keeper" hidden></p>
     <p id="card-body"></p>
   </aside>
 
   <footer class="hud hud-foot">
-    <span>Built with Three.js · agents in parallel</span>
+    <span>Unofficial fan project · 12 Days of Guildmas</span>
     <span id="hint">Click / tap a house for its story</span>
   </footer>
 

@@ -1,0 +1,242 @@
+/**
+ * Procedural audio for Gingerbread Village.
+ * Everything is synthesised in the browser: no samples, no downloads, no autoplay.
+ */
+
+const CHORDS = [
+  [146.83, 220.0, 293.66, 349.23],
+  [123.47, 185.0, 246.94, 293.66],
+  [98.0, 146.83, 196.0, 246.94],
+  [110.0, 164.81, 220.0, 277.18]
+];
+
+const BELLS = [587.33, 659.25, 739.99, 880.0, 987.77, 1174.66];
+
+export class VillageAudio {
+  constructor() {
+    this.ctx = null;
+    this.master = null;
+    this.enabled = false;
+    this.chordIndex = 0;
+    this.nextBell = 0;
+    this.nextChord = 0;
+    this.timer = null;
+    this.voices = [];
+    this.noiseBuffer = null;
+  }
+
+  ensure() {
+    if (this.ctx) return;
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return;
+    this.ctx = new Ctx();
+
+    this.master = this.ctx.createGain();
+    this.master.gain.value = 0;
+
+    const comp = this.ctx.createDynamicsCompressor();
+    comp.threshold.value = -18;
+    comp.ratio.value = 3;
+
+    this.master.connect(comp).connect(this.ctx.destination);
+
+    this.noiseBuffer = this.makeNoise(2.5);
+    this.startBeds();
+    this.nextBell = this.ctx.currentTime + 1.5;
+    this.nextChord = this.ctx.currentTime + 0.1;
+    this.timer = setInterval(() => this.schedule(), 200);
+  }
+
+  makeNoise(seconds) {
+    const rate = this.ctx.sampleRate;
+    const buffer = this.ctx.createBuffer(1, Math.floor(rate * seconds), rate);
+    const data = buffer.getChannelData(0);
+    let last = 0;
+    for (let i = 0; i < data.length; i++) {
+      const white = Math.random() * 2 - 1;
+      last = (last + 0.02 * white) / 1.02;
+      data[i] = last * 3.2;
+    }
+    return buffer;
+  }
+
+  startBeds() {
+    const ctx = this.ctx;
+
+    const wind = ctx.createBufferSource();
+    wind.buffer = this.noiseBuffer;
+    wind.loop = true;
+    const windFilter = ctx.createBiquadFilter();
+    windFilter.type = "lowpass";
+    windFilter.frequency.value = 320;
+    const windGain = ctx.createGain();
+    windGain.gain.value = 0.5;
+    wind.connect(windFilter).connect(windGain).connect(this.master);
+    wind.start();
+
+    const lfo = ctx.createOscillator();
+    lfo.frequency.value = 0.05;
+    const lfoGain = ctx.createGain();
+    lfoGain.gain.value = 0.22;
+    lfo.connect(lfoGain).connect(windGain.gain);
+    lfo.start();
+
+    const water = ctx.createBufferSource();
+    water.buffer = this.noiseBuffer;
+    water.loop = true;
+    water.playbackRate.value = 1.4;
+    const waterFilter = ctx.createBiquadFilter();
+    waterFilter.type = "bandpass";
+    waterFilter.frequency.value = 820;
+    waterFilter.Q.value = 0.7;
+    const waterGain = ctx.createGain();
+    waterGain.gain.value = 0.16;
+    water.connect(waterFilter).connect(waterGain).connect(this.master);
+    water.start();
+  }
+
+  chordAt(index, when, duration) {
+    const ctx = this.ctx;
+    const notes = CHORDS[index % CHORDS.length];
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0, when);
+    gain.gain.linearRampToValueAtTime(0.12, when + duration * 0.35);
+    gain.gain.linearRampToValueAtTime(0, when + duration);
+
+    const filter = ctx.createBiquadFilter();
+    filter.type = "lowpass";
+    filter.frequency.setValueAtTime(700, when);
+    filter.frequency.linearRampToValueAtTime(1300, when + duration * 0.5);
+
+    gain.connect(filter).connect(this.master);
+
+    const oscs = [];
+    notes.forEach((freq, i) => {
+      const osc = ctx.createOscillator();
+      osc.type = i % 2 === 0 ? "sine" : "triangle";
+      osc.frequency.value = freq;
+      osc.detune.value = (i - 1.5) * 4;
+      const g = ctx.createGain();
+      g.gain.value = i === 0 ? 0.5 : 0.28;
+      osc.connect(g).connect(gain);
+      osc.start(when);
+      osc.stop(when + duration + 0.2);
+      oscs.push(osc);
+    });
+    this.voices.push({ gain, oscs });
+  }
+
+  bell(when, freq, velocity = 0.5) {
+    const ctx = this.ctx;
+    const osc = ctx.createOscillator();
+    osc.type = "triangle";
+    osc.frequency.value = freq;
+
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0, when);
+    gain.gain.linearRampToValueAtTime(0.09 * velocity, when + 0.012);
+    gain.gain.exponentialRampToValueAtTime(0.0001, when + 1.6);
+
+    const delay = ctx.createDelay(0.6);
+    delay.delayTime.value = 0.24;
+    const fb = ctx.createGain();
+    fb.gain.value = 0.28;
+    const wet = ctx.createGain();
+    wet.gain.value = 0.35;
+
+    osc.connect(gain);
+    gain.connect(this.master);
+    gain.connect(delay);
+    delay.connect(fb).connect(delay);
+    delay.connect(wet).connect(this.master);
+
+    osc.start(when);
+    osc.stop(when + 1.8);
+  }
+
+  schedule() {
+    if (!this.ctx || !this.enabled) return;
+    const now = this.ctx.currentTime;
+
+    if (now >= this.nextChord) {
+      this.chordAt(this.chordIndex, this.nextChord, 13);
+      this.chordIndex++;
+      this.nextChord += 12;
+      this.voices = this.voices.filter((v) => v.gain.gain.value > 0.0001 || v.oscs[0].context.currentTime < this.nextChord);
+    }
+
+    if (now >= this.nextBell) {
+      const freq = BELLS[Math.floor(Math.random() * BELLS.length)];
+      this.bell(this.nextBell, freq, 0.4 + Math.random() * 0.5);
+      this.nextBell += 1.6 + Math.random() * 2.6;
+    }
+  }
+
+  async enable() {
+    this.ensure();
+    if (!this.ctx) return false;
+    if (this.ctx.state === "suspended") await this.ctx.resume();
+    this.enabled = true;
+    this.master.gain.cancelScheduledValues(this.ctx.currentTime);
+    this.master.gain.setValueAtTime(this.master.gain.value, this.ctx.currentTime);
+    this.master.gain.linearRampToValueAtTime(0.5, this.ctx.currentTime + 1.4);
+    return true;
+  }
+
+  disable() {
+    if (!this.ctx) return;
+    this.enabled = false;
+    this.master.gain.cancelScheduledValues(this.ctx.currentTime);
+    this.master.gain.setValueAtTime(this.master.gain.value, this.ctx.currentTime);
+    this.master.gain.linearRampToValueAtTime(0, this.ctx.currentTime + 0.5);
+  }
+
+  async toggle() {
+    if (this.enabled) {
+      this.disable();
+      return false;
+    }
+    return this.enable();
+  }
+
+  sfx(name) {
+    if (!this.enabled || !this.ctx) return;
+    const now = this.ctx.currentTime + 0.01;
+
+    if (name === "select") {
+      this.bell(now, 880, 0.9);
+      this.bell(now + 0.09, 1174.66, 0.7);
+      return;
+    }
+
+    if (name === "ui") {
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(660, now);
+      osc.frequency.exponentialRampToValueAtTime(440, now + 0.09);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(0.06, now + 0.01);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.14);
+      osc.connect(gain).connect(this.master);
+      osc.start(now);
+      osc.stop(now + 0.16);
+      return;
+    }
+
+    if (name === "snow") {
+      const src = this.ctx.createBufferSource();
+      src.buffer = this.noiseBuffer;
+      const filter = this.ctx.createBiquadFilter();
+      filter.type = "lowpass";
+      filter.frequency.setValueAtTime(1800, now);
+      filter.frequency.exponentialRampToValueAtTime(300, now + 0.5);
+      const gain = this.ctx.createGain();
+      gain.gain.setValueAtTime(0.14, now);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.55);
+      src.connect(filter).connect(gain).connect(this.master);
+      src.start(now);
+      src.stop(now + 0.6);
+    }
+  }
+}

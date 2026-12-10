@@ -48,9 +48,9 @@ export function heightAt(x, z) {
 
   // carve a channel so the stream sits in the ground instead of on top of it
   const d = distanceToStream(x, z);
-  if (d < 3.8) {
-    const depth = (1 - smoothstep(1.2, 3.8, d)) * 1.7;
-    h -= depth * smoothstep(42, 45.5, r);
+  if (d < 4.6) {
+    const depth = (1 - smoothstep(1.0, 4.6, d)) * 2.0;
+    h -= depth * smoothstep(40, 43, r);
   }
 
   return h;

@@ -8,8 +8,8 @@ const smoothstep = (a, b, x) => {
 
 /** Stream centreline in world XZ, from the waterfall pool to the valley. */
 export const STREAM_PATH = [
-  [-41.2, 3.6], [-34.0, 8.6], [-24.0, 12.0], [-12.0, 15.0],
-  [2.0, 17.4], [16.0, 19.2], [30.0, 20.0], [46.0, 20.4]
+  [-41.2, 3.6], [-45.0, 7.5], [-49.0, 14.0], [-50.0, 23.0],
+  [-46.0, 31.0], [-38.0, 38.0], [-28.0, 43.0], [-16.0, 46.0], [-4.0, 46.5]
 ];
 
 function distanceToStream(x, z) {

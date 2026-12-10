@@ -1104,11 +1104,11 @@ function buildNPCs(scene) {
     });
 
     const keeper = simpleHuman({ coat: 0x4a5a6b, hat: 0x8a5733, scarf: 0xf0c24a, scale: 0.95 });
-    keeper.position.set(1.8, 0, -38.6);
-    keeper.rotation.y = 0.1;
+    keeper.position.set(32.6, 0, -5.6);
+    keeper.rotation.y = -1.4;
     scene.add(keeper);
     updates.push((t) => {
-      keeper.rotation.y = 0.1 + Math.sin(t * 0.45) * 0.35;
+      keeper.rotation.y = -1.4 + Math.sin(t * 0.45) * 0.35;
       keeper.position.y = Math.abs(Math.sin(t * 1.1)) * 0.012;
     });
   }
@@ -1851,48 +1851,43 @@ export function makeVillage(scene) {
 
   /* ---------- bridge, tower, helipad, camps ---------- */
   {
-    // ---- bridge to the neighbouring outcrop ----
+    // ---- bridge to the neighbouring outcrop (east rim) ----
     const bridge = new THREE.Group();
-    const startZ = -41.0, endZ = -58.0;
-    const startY = 0.15, endY = -3.2;
-    const len = Math.abs(endZ - startZ);
-    const slope = Math.atan2(endY - startY, len);
+    const len = 18.0;
+    const slope = Math.atan2 ? Math.atan2(-3.4, len) : -0.187;
 
-    const deckMesh = box(3.4, 0.22, len + 1.2, M.dough, 0, 0, -(len + 1.2) / 2);
-    deckMesh.position.set(0, 0, 0);
-    bridge.add(deckMesh);
-    bridge.add(box(3.6, 0.1, len + 1.2, M.icing, 0, 0.16, -(len + 1.2) / 2));
+    bridge.add(box(len + 1.2, 0.22, 3.4, M.dough, (len + 1.2) / 2, 0, 0));
+    bridge.add(box(len + 1.2, 0.1, 3.6, M.icing, (len + 1.2) / 2, 0.16, 0));
 
     for (let i = 0; i <= 8; i++) {
       const t = i / 8;
-      const z = -(len * t);
+      const x = len * t;
       for (const side of [-1, 1]) {
-        bridge.add(box(0.12, 0.9, 0.12, M.chocolate, side * 1.6, 0.6, z));
-        bridge.add(box(0.12, 0.5, 0.12, M.chocolate, side * 1.6, 1.15, z));
+        bridge.add(box(0.12, 0.9, 0.12, M.chocolate, x, 0.6, side * 1.6));
+        bridge.add(box(0.12, 0.5, 0.12, M.chocolate, x, 1.15, side * 1.6));
       }
       if (i < 8) {
         for (const side of [-1, 1]) {
-          bridge.add(box(0.07, 0.07, len / 8, M.chocolate, side * 1.6, 1.1, z - len / 16));
+          bridge.add(box(len / 8, 0.07, 0.07, M.chocolate, x + len / 16, 1.1, side * 1.6));
         }
       }
     }
-    // support pylons
     for (const t of [0.33, 0.66]) {
-      const z = -(len * t);
+      const x = len * t;
       for (const side of [-1, 1]) {
-        bridge.add(box(0.22, 12, 0.22, M.rock, side * 1.4, -6, z));
+        bridge.add(box(0.22, 14, 0.22, M.rock, x, -7, side * 1.4));
       }
-      bridge.add(box(3.2, 0.2, 0.3, M.rock, 0, -0.4, z));
+      bridge.add(box(0.3, 0.2, 3.2, M.rock, x, -0.4, 0));
     }
 
-    bridge.position.set(0, startY, startZ);
-    bridge.rotation.x = -slope;
+    bridge.position.set(34.0, 0.15, -8.0);
+    bridge.rotation.z = -slope;
     scene.add(bridge);
     bake(bridge);
 
     // outcrop on the far side
     const outcrop = new THREE.Group();
-    outcrop.add(box(9, 3.2, 9, M.rock, 0, -1.6, 0));
+    outcrop.add(box(10, 3.2, 9, M.rock, 0, -1.6, 0));
     outcrop.add(sphere(4.6, M.rock, 1.4, -1.2, -1.0, 10));
     outcrop.add(sphere(3.8, M.rock, -2.2, -1.6, 1.4, 10));
     const cap = sphere(4.8, M.snow, 0, 0.1, 0, 14);
@@ -1903,7 +1898,7 @@ export function makeVillage(scene) {
     }
     outcrop.add(box(0.12, 2.2, 0.12, M.chocolate, 3.0, 1.1, 2.2));
     outcrop.add(sphere(0.22, M.glow, 3.0, 2.3, 2.2, 8));
-    outcrop.position.set(0, -3.4, -63.0);
+    outcrop.position.set(56.0, -3.4, -8.0);
     scene.add(outcrop);
     bake(outcrop);
   }

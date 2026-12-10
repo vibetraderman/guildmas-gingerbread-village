@@ -12,22 +12,33 @@ export const STREAM_PATH = [
   [-46.0, 31.0], [-38.0, 38.0], [-28.0, 43.0], [-16.0, 46.0], [-4.0, 46.5]
 ];
 
+let streamSamplesXZ = null;
+
+function streamCurveSamples() {
+  if (!streamSamplesXZ) {
+    const curve = new THREE.CatmullRomCurve3(
+      STREAM_PATH.map(([x, z]) => new THREE.Vector3(x, 0, z))
+    );
+    streamSamplesXZ = [];
+    const n = 160;
+    for (let i = 0; i <= n; i++) {
+      const p = curve.getPointAt(i / n);
+      streamSamplesXZ.push([p.x, p.z]);
+    }
+  }
+  return streamSamplesXZ;
+}
+
 function distanceToStream(x, z) {
+  const samples = streamCurveSamples();
   let best = Infinity;
-  for (let i = 0; i < STREAM_PATH.length - 1; i++) {
-    const [ax, az] = STREAM_PATH[i];
-    const [bx, bz] = STREAM_PATH[i + 1];
-    const dx = bx - ax;
-    const dz = bz - az;
-    const len2 = dx * dx + dz * dz || 1;
-    let t = ((x - ax) * dx + (z - az) * dz) / len2;
-    t = Math.max(0, Math.min(1, t));
-    const px = ax + dx * t;
-    const pz = az + dz * t;
-    const d = Math.hypot(x - px, z - pz);
+  for (let i = 0; i < samples.length; i++) {
+    const dx = x - samples[i][0];
+    const dz = z - samples[i][1];
+    const d = dx * dx + dz * dz;
     if (d < best) best = d;
   }
-  return best;
+  return Math.sqrt(best);
 }
 
 /** Height of the mountain terrain at a world position. Plateau is flat at y=0. */

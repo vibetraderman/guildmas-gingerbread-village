@@ -4,6 +4,7 @@ import { makeWorld } from "./world.js";
 import { makeVillage } from "./village.js";
 import { VillageAudio } from "./audio.js";
 import { VILLAGE } from "./story.js";
+import { loadAssets } from "./models.js";
 
 const canvas = document.getElementById("scene");
 const card = document.getElementById("card");
@@ -87,7 +88,8 @@ scene.add(warmFill);
 /* ---------- world + village ---------- */
 
 const world = makeWorld(scene, renderer);
-const village = makeVillage(scene);
+const assets = await loadAssets();
+const village = makeVillage(scene, assets);
 
 /* ---------- snow ---------- */
 
@@ -307,6 +309,7 @@ function animate() {
   if (!document.documentElement.dataset.villageReady) {
     document.documentElement.dataset.villageReady = "true";
     document.documentElement.dataset.houses = String(village.pickables.length);
+    document.documentElement.dataset.models = String(assets.loaded || 0);
     document.documentElement.dataset.calls = String(renderer.info.render.calls);
     document.documentElement.dataset.triangles = String(renderer.info.render.triangles);
     renderer.shadowMap.needsUpdate = true;

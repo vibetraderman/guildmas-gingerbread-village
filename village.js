@@ -4,6 +4,7 @@ import {
 } from "./assets.js";
 import { HOUSES } from "./story.js";
 import { ribbonGeometry } from "./world.js";
+import { instance } from "./models.js";
 
 const story = (key) => {
   const s = HOUSES[key];
@@ -401,7 +402,7 @@ function horse() {
   return g;
 }
 
-function buildNPCs(scene) {
+function buildNPCs(scene, assets = {}, model = () => null) {
   const updates = [];
   const castShadow = (g) => g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
 
@@ -666,13 +667,13 @@ function buildNPCs(scene) {
 
   // others: deer and rabbit
   {
-    const d = deer();
+    const d = model("deer", 2.0) || deer();
     d.position.set(-11.4, 0.05, 4.6);
     d.rotation.y = 0.9;
     d.scale.setScalar(1.15);
     scene.add(d);
     castShadow(d);
-    const d2 = deer();
+    const d2 = model("deer", 1.85) || deer();
     d2.position.set(-30.0, 0.05, 14.4);
     d2.rotation.y = -2.2;
     d2.scale.setScalar(1.05);
@@ -727,7 +728,7 @@ function buildNPCs(scene) {
 
     const herd = [];
     for (let i = 0; i < 8; i++) {
-      const s = sheep();
+      const s = model("sheep", 1.0) || sheep();
       s.scale.setScalar(0.95);
       scene.add(s);
       herd.push({ mesh: s, phase: i * 1.7, r: 1.4 + (i % 3) * 0.8 });
@@ -741,11 +742,11 @@ function buildNPCs(scene) {
       });
     });
 
-    const moo = cow();
+    const moo = model("cow", 1.65) || cow();
     moo.position.set(28.9, 0.02, 5.6);
     moo.rotation.y = 2.4;
     scene.add(moo);
-    const moo2 = cow();
+    const moo2 = model("cow", 1.5) || cow();
     moo2.scale.setScalar(0.92);
     moo2.position.set(32.4, 0.02, 10.4);
     moo2.rotation.y = -0.8;
@@ -758,7 +759,7 @@ function buildNPCs(scene) {
     });
 
     for (let i = 0; i < 4; i++) {
-      const p = pig();
+      const p = model("pig", 0.85) || pig();
       p.scale.setScalar(0.9);
       p.position.set(27.6 + i * 0.9, 0.02, 3.4 + (i % 2) * 0.8);
       p.rotation.y = i * 1.9;
@@ -1044,7 +1045,7 @@ function buildNPCs(scene) {
     });
 
     // sleigh ride: horse + sleigh circling the plaza
-    const rideHorse = horse();
+    const rideHorse = model("horse", 2.2) || horse();
     const rideSleigh = new THREE.Group();
     rideSleigh.add(box(1.3, 0.1, 0.62, M.giftRed, 0, 0.4, 0));
     rideSleigh.add(box(1.3, 0.36, 0.08, M.giftRed, 0, 0.58, 0.3));
@@ -1118,9 +1119,10 @@ function buildNPCs(scene) {
 
 /* ---------------- village assembly ---------------- */
 
-export function makeVillage(scene) {
+export function makeVillage(scene, assets = {}) {
   const pickables = [];
   const campFires = [];
+  const model = (key, height, y = 0) => (assets[key] ? instance(assets[key], height, y) : null);
 
   const houseDefs = [
     { key: "bakery", x: -15.0, z: -9.0 },
@@ -1640,9 +1642,20 @@ export function makeVillage(scene) {
         treeSpots.push([x, z, 0.8 + Math.random() * 0.4]);
       }
     }
-    for (const [x, z, s] of treeSpots) extraTrees.add(treeGroup(x, z, s));
-    scene.add(extraTrees);
-    bake(extraTrees);
+    for (const [x, z, s] of treeSpots) {
+      if (assets.trees && assets.trees.length) {
+        const t = instance(assets.trees[Math.floor(Math.random() * assets.trees.length)], 6.2 * s);
+        t.position.set(x, 0, z);
+        t.rotation.y = Math.random() * Math.PI * 2;
+        scene.add(t);
+      } else {
+        extraTrees.add(treeGroup(x, z, s));
+      }
+    }
+    if (!assets.trees || !assets.trees.length) {
+      scene.add(extraTrees);
+      bake(extraTrees);
+    }
 
     const lightPositions = [];
     for (const [x, z, s] of treeSpots) {
@@ -2067,7 +2080,7 @@ export function makeVillage(scene) {
     }
   }
 
-  const npcUpdates = buildNPCs(scene);
+  const npcUpdates = buildNPCs(scene, assets, model);
 
   return {
     pickables,

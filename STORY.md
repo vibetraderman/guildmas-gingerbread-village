@@ -51,9 +51,9 @@ Each resident is doing one small, repeatable job. Nobody waits for the player; t
 | Plaza | lit tree, festival stalls, bunting, brazier, stage, gift pile, garlands, candy-cane path |
 | East farm | barn, silo, two crop patches, scarecrow, fenced field, hay bales, trough, barrel, coop |
 | Rim | waterfall off the western edge, stream on the terrace below |
-| East rim | stone-and-icing bridge to a wooded outcrop, bridge keeper |
+| East rim | long bridge to a flat mesa on the far peak, carriage and rider traffic |
 | North | watchtower with a lit lantern and a flag |
-| South-west | helipad with a parked helicopter, windsock and pilot |
+| South-west | helipad with a parked helicopter, windsock and pilot; approach kept clear of trees and props |
 | Camps | two camps with tents, log seats, marshmallow sticks and a live fire |
 
 ## Audio

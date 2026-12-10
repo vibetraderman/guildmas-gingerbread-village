@@ -699,6 +699,10 @@ function animate() {
 
   controls.update();
   renderer.render(scene, camera);
+  if (!document.documentElement.dataset.villageReady) {
+    document.documentElement.dataset.villageReady = "true";
+    document.documentElement.dataset.houses = String(houses.length);
+  }
   requestAnimationFrame(animate);
 }
 

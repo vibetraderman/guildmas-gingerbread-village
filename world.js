@@ -339,11 +339,7 @@ function streamGeometry(points, width) {
     const rx = p.x - side.x * half;
     const rz = p.z - side.z * half;
 
-    const y = Math.min(
-      heightAt(p.x, p.z),
-      heightAt(lx, lz),
-      heightAt(rx, rz)
-    ) + 0.14;
+    const y = heightAt(p.x, p.z) + 0.12;
 
     pos.push(lx, y, lz, rx, y, rz);
     uv.push(0, t * 18, 1, t * 18);

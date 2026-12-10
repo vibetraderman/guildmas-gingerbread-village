@@ -669,13 +669,13 @@ function buildNPCs(scene, assets = {}, model = () => null) {
     const d = model("deer", 2.0) || deer();
     d.position.set(-11.4, 0.05, 4.6);
     d.rotation.y = 0.9;
-    d.scale.setScalar(1.15);
+    d.scale.multiplyScalar(1.15);
     scene.add(d);
     castShadow(d);
     const d2 = model("deer", 1.85) || deer();
     d2.position.set(-30.0, 0.05, 14.4);
     d2.rotation.y = -2.2;
-    d2.scale.setScalar(1.05);
+    d2.scale.multiplyScalar(1.05);
     scene.add(d2);
     castShadow(d2);
     updates.push((t) => {
@@ -728,7 +728,7 @@ function buildNPCs(scene, assets = {}, model = () => null) {
     const herd = [];
     for (let i = 0; i < 8; i++) {
       const s = model("sheep", 1.0) || sheep();
-      s.scale.setScalar(0.95);
+      s.scale.multiplyScalar(0.95);
       scene.add(s);
       herd.push({ mesh: s, phase: i * 1.7, r: 1.4 + (i % 3) * 0.8 });
     }
@@ -746,7 +746,7 @@ function buildNPCs(scene, assets = {}, model = () => null) {
     moo.rotation.y = 2.4;
     scene.add(moo);
     const moo2 = model("cow", 1.5) || cow();
-    moo2.scale.setScalar(0.92);
+    moo2.scale.multiplyScalar(0.92);
     moo2.position.set(32.4, 0.02, 10.4);
     moo2.rotation.y = -0.8;
     scene.add(moo2);
@@ -759,7 +759,7 @@ function buildNPCs(scene, assets = {}, model = () => null) {
 
     for (let i = 0; i < 4; i++) {
       const p = model("pig", 0.85) || pig();
-      p.scale.setScalar(0.9);
+      p.scale.multiplyScalar(0.9);
       p.position.set(27.6 + i * 0.9, 0.02, 3.4 + (i % 2) * 0.8);
       p.rotation.y = i * 1.9;
       scene.add(p);

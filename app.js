@@ -713,8 +713,93 @@ bake(treeRoot);
   bake(props);
 }
 
-/* ---------- lamps ---------- */
+/* ---------- scenery: hills, fences, snow banks, contact shadows ---------- */
 
+{
+  const hills = new THREE.Group();
+  const hillSpots = [
+    [-34, -6, 16, 7], [30, -14, 18, 6], [-18, -40, 22, 8],
+    [22, -44, 24, 9], [40, 18, 14, 5], [-38, 22, 15, 5]
+  ];
+  for (const [x, z, r, h] of hillSpots) {
+    const hill = sphere(r, M.snow, x, -r + h * 0.35, z);
+    hill.scale.y = 0.35;
+    hills.add(hill);
+  }
+  scene.add(hills);
+  bake(hills);
+}
+
+{
+  const fences = new THREE.Group();
+  const runs = [
+    { x: -3.2, z: 6.9, len: 3.4, rot: 0 },
+    { x: 3.2, z: 6.9, len: 3.4, rot: 0 },
+    { x: -5.9, z: 1.4, len: 2.6, rot: Math.PI / 2 }
+  ];
+  for (const run of runs) {
+    const g = new THREE.Group();
+    const posts = 5;
+    for (let i = 0; i < posts; i++) {
+      const px = -run.len / 2 + (i * run.len) / (posts - 1);
+      g.add(box(0.1, 0.85, 0.1, M.chocolate, px, 0.42, 0));
+      g.add(sphere(0.09, M.snow, px, 0.88, 0));
+    }
+    for (const y of [0.34, 0.62]) g.add(box(run.len, 0.07, 0.06, M.chocolate, 0, y, 0));
+    g.position.set(run.x, 0, run.z);
+    g.rotation.y = run.rot;
+    fences.add(g);
+  }
+  scene.add(fences);
+  bake(fences);
+}
+
+{
+  const banks = new THREE.Group();
+  const spots = [
+    [-6.4, -1.9, 1.5], [6.3, -2.1, 1.5], [-8.1, 4.6, 1.2],
+    [8.2, 4.8, 1.2], [-2.9, -6.2, 1.7], [3.0, -5.9, 1.6]
+  ];
+  for (const [x, z, s] of spots) {
+    const bank = sphere(s, M.snow, x, 0.05, z);
+    bank.scale.set(1, 0.28, 0.55);
+    banks.add(bank);
+  }
+  scene.add(banks);
+  bake(banks);
+}
+
+{
+  const shadowTex = canvasTexture(128, (ctx, s) => {
+    const grad = ctx.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2);
+    grad.addColorStop(0, "rgba(12,18,34,0.55)");
+    grad.addColorStop(0.55, "rgba(12,18,34,0.22)");
+    grad.addColorStop(1, "rgba(12,18,34,0)");
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, s, s);
+  });
+
+  const mat = new THREE.MeshBasicMaterial({
+    map: shadowTex, transparent: true, depthWrite: false, opacity: 0.9
+  });
+  const shadows = new THREE.Group();
+  const spots = [
+    [-6.4, -3.2, 4.2, 3.6], [6.3, -3.4, 4.4, 3.6], [-8.1, 3.4, 3.6, 3.0],
+    [8.2, 3.6, 3.6, 3.1], [-2.9, -7.6, 4.6, 3.6], [3.0, -7.3, 4.2, 3.4],
+    [3.1, 2.4, 2.4, 2.4], [0, 8.6, 5.2, 2.0]
+  ];
+  for (const [x, z, w, d] of spots) {
+    const plane = new THREE.Mesh(new THREE.PlaneGeometry(w, d), mat);
+    plane.rotation.x = -Math.PI / 2;
+    plane.position.set(x, 0.045, z);
+    shadows.add(plane);
+  }
+  scene.add(shadows);
+  bake(shadows);
+  shadows.traverse((o) => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = false; } });
+}
+
+/* ---------- lamps ---------- */
 const lampGlowSprites = [];
 {
   const lampTex = canvasTexture(64, (ctx, s) => {

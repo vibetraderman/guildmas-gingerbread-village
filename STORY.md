@@ -58,7 +58,7 @@ Each resident is doing one small, repeatable job. Nobody waits for the player; t
 
 ## Audio
 
-- **Music:** procedural pad chords (D – Bm – G – A), sparse pentatonic bells, low wind, distant water.
+- **Music:** procedural pad chords (D – Bm – G – A), sparse pentatonic bells, a public-domain carol, low wind, distant water.
 - **SFX:** soft bell on select, muted chime on UI, filtered noise for snow toggle.
 - **Rules:** no samples, no downloads, no autoplay. Audio starts muted and only after a gesture.
 - Everything is synthesised in `audio.js`; there are no audio files in the repo.

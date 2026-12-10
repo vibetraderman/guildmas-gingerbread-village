@@ -994,4 +994,5 @@ function animate() {
 }
 
 renderer.shadowMap.needsUpdate = true;
+window.__village = { renderer, scene, camera, houses };
 animate();

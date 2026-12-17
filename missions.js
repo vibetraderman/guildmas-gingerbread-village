@@ -367,7 +367,7 @@ export function initMissions(options = {}) {
     if (!audio || !audio.ctx || typeof audio.playCarol !== "function") return;
     try {
       const start = audio.ctx.currentTime + 1.15;
-      const length = audio.playCarol(start, 2.6);
+      const length = audio.playCarol(start, 10.0);
       if (Number.isFinite(length)) audio.nextCarol = start + length + 8;
     } catch { /* celebration must never break the game */ }
   }

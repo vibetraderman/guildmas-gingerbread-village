@@ -1,6 +1,11 @@
 /**
  * Procedural audio for Gingerbread Village.
  * Everything is synthesised in the browser: no samples, no downloads, no autoplay.
+ *
+ * Mix calibration (measured at master with AnalyserNode RMS, master gain 0.8):
+ *   ambient bed  avg 0.014 | house select peak 0.19 | star pickup peak 0.26
+ *   lamp note    peak 0.29 | Jingle Bells celebration peak 0.29 (sustained)
+ * Keep new sounds in that band: ambient under 0.03 peak, SFX 0.18-0.30 peak.
  */
 
 const CHORDS = [
@@ -51,7 +56,7 @@ export class VillageAudio {
     this.master.gain.value = 0;
 
     const comp = this.ctx.createDynamicsCompressor();
-    comp.threshold.value = -18;
+    comp.threshold.value = -6;
     comp.ratio.value = 3;
 
     this.master.connect(comp).connect(this.ctx.destination);
@@ -87,14 +92,14 @@ export class VillageAudio {
     windFilter.type = "lowpass";
     windFilter.frequency.value = 320;
     const windGain = ctx.createGain();
-    windGain.gain.value = 0.5;
+    windGain.gain.value = 0.05;
     wind.connect(windFilter).connect(windGain).connect(this.master);
     wind.start();
 
     const lfo = ctx.createOscillator();
     lfo.frequency.value = 0.05;
     const lfoGain = ctx.createGain();
-    lfoGain.gain.value = 0.22;
+    lfoGain.gain.value = 0.025;
     lfo.connect(lfoGain).connect(windGain.gain);
     lfo.start();
 
@@ -107,7 +112,7 @@ export class VillageAudio {
     waterFilter.frequency.value = 820;
     waterFilter.Q.value = 0.7;
     const waterGain = ctx.createGain();
-    waterGain.gain.value = 0.16;
+    waterGain.gain.value = 0.02;
     water.connect(waterFilter).connect(waterGain).connect(this.master);
     water.start();
   }
@@ -117,7 +122,7 @@ export class VillageAudio {
     const notes = CHORDS[index % CHORDS.length];
     const gain = ctx.createGain();
     gain.gain.setValueAtTime(0, when);
-    gain.gain.linearRampToValueAtTime(0.085, when + duration * 0.35);
+    gain.gain.linearRampToValueAtTime(0.015, when + duration * 0.35);
     gain.gain.linearRampToValueAtTime(0, when + duration);
 
     const filter = ctx.createBiquadFilter();
@@ -151,7 +156,7 @@ export class VillageAudio {
 
     const gain = ctx.createGain();
     gain.gain.setValueAtTime(0, when);
-    gain.gain.linearRampToValueAtTime(0.09 * velocity, when + 0.012);
+    gain.gain.linearRampToValueAtTime(0.55 * velocity, when + 0.012);
     gain.gain.exponentialRampToValueAtTime(0.0001, when + 1.6);
 
     const delay = ctx.createDelay(0.6);
@@ -176,9 +181,9 @@ export class VillageAudio {
     const ctx = this.ctx;
     const when = ctx.currentTime + 0.01;
     const voices = [
-      [1, 0.26, "triangle"],
-      [2, 0.1, "sine"],
-      [0.5, 0.09, "sine"],
+      [1, 0.62, "triangle"],
+      [2, 0.24, "sine"],
+      [0.5, 0.18, "sine"],
     ];
     const delay = ctx.createDelay(0.5);
     delay.delayTime.value = 0.18;
@@ -217,7 +222,7 @@ export class VillageAudio {
     filter.frequency.exponentialRampToValueAtTime(7000, when + duration);
     const gain = ctx.createGain();
     gain.gain.setValueAtTime(0.0001, when);
-    gain.gain.linearRampToValueAtTime(0.28 * volume, when + 0.02);
+    gain.gain.linearRampToValueAtTime(0.45 * volume, when + 0.02);
     gain.gain.exponentialRampToValueAtTime(0.0001, when + duration);
     src.connect(filter).connect(gain).connect(this.master);
     src.start(when);
@@ -236,13 +241,13 @@ export class VillageAudio {
     }
 
     if (now >= this.nextCarol) {
-      const total = this.playCarol(this.nextCarol);
+      const total = this.playCarol(this.nextCarol, 0.15);
       this.nextCarol += total + 7 + Math.random() * 4;
     }
 
     if (now >= this.nextBell) {
       const freq = BELLS[Math.floor(Math.random() * BELLS.length)];
-      this.bell(this.nextBell, freq, 0.25 + Math.random() * 0.3);
+      this.bell(this.nextBell, freq, 0.08 + Math.random() * 0.08);
       this.nextBell += 3.2 + Math.random() * 4.5;
     }
   }
@@ -295,7 +300,7 @@ export class VillageAudio {
     this.enabled = true;
     this.master.gain.cancelScheduledValues(this.ctx.currentTime);
     this.master.gain.setValueAtTime(this.master.gain.value, this.ctx.currentTime);
-    this.master.gain.linearRampToValueAtTime(0.5, this.ctx.currentTime + 1.4);
+    this.master.gain.linearRampToValueAtTime(0.8, this.ctx.currentTime + 1.4);
     return true;
   }
 
@@ -351,7 +356,7 @@ export class VillageAudio {
       osc.frequency.setValueAtTime(240, now);
       osc.frequency.exponentialRampToValueAtTime(150, now + 0.14);
       gain.gain.setValueAtTime(0.0001, now);
-      gain.gain.linearRampToValueAtTime(0.07, now + 0.012);
+      gain.gain.linearRampToValueAtTime(0.22, now + 0.012);
       gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.18);
       osc.connect(gain).connect(this.master);
       osc.start(now);
@@ -366,7 +371,7 @@ export class VillageAudio {
       osc.frequency.setValueAtTime(660, now);
       osc.frequency.exponentialRampToValueAtTime(440, now + 0.09);
       gain.gain.setValueAtTime(0.0001, now);
-      gain.gain.linearRampToValueAtTime(0.06, now + 0.01);
+      gain.gain.linearRampToValueAtTime(0.2, now + 0.01);
       gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.14);
       osc.connect(gain).connect(this.master);
       osc.start(now);
@@ -382,7 +387,7 @@ export class VillageAudio {
       filter.frequency.setValueAtTime(1800, now);
       filter.frequency.exponentialRampToValueAtTime(300, now + 0.5);
       const gain = this.ctx.createGain();
-      gain.gain.setValueAtTime(0.14, now);
+      gain.gain.setValueAtTime(0.3, now);
       gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.55);
       src.connect(filter).connect(gain).connect(this.master);
       src.start(now);

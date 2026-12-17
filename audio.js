@@ -31,7 +31,7 @@ export class VillageAudio {
   constructor() {
     this.ctx = null;
     this.master = null;
-    this.enabled = false;
+    this.enabled = true;
     this.chordIndex = 0;
     this.nextBell = 0;
     this.nextChord = 0;
@@ -247,11 +247,16 @@ export class VillageAudio {
   }
 
   disable() {
-    if (!this.ctx) return;
     this.enabled = false;
+    if (!this.ctx) return;
     this.master.gain.cancelScheduledValues(this.ctx.currentTime);
     this.master.gain.setValueAtTime(this.master.gain.value, this.ctx.currentTime);
     this.master.gain.linearRampToValueAtTime(0, this.ctx.currentTime + 0.5);
+  }
+
+  async unlock() {
+    if (this.enabled) return this.enable();
+    return false;
   }
 
   async toggle() {

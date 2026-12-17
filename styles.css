@@ -115,8 +115,8 @@ h1 {
 }
 
 #btn-sound .icon-off { display: none; }
-#btn-sound[aria-pressed="true"] .icon-on { display: none; }
-#btn-sound[aria-pressed="true"] .icon-off { display: block; }
+#btn-sound[aria-pressed="false"] .icon-on { display: none; }
+#btn-sound[aria-pressed="false"] .icon-off { display: block; }
 #btn-snow[aria-pressed="false"] svg { opacity: 0.42; }
 
 .hud-foot {

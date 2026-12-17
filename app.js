@@ -7,6 +7,7 @@ import { VILLAGE } from "./story.js";
 import { loadAssets, instance as spawnModel } from "./models.js?v=3";
 import { createLabels } from "./labels.js";
 import { initGame } from "./game.js";
+import { initMissions } from "./missions.js";
 
 const canvas = document.getElementById("scene");
 const card = document.getElementById("card");
@@ -208,6 +209,20 @@ const game = initGame({
   }
 });
 
+const missions = initMissions({
+  scene,
+  THREE,
+  camera,
+  domElement: canvas,
+  audio,
+  onProgress: (state) => {
+    document.documentElement.dataset.missions =
+      `${state.stars.foundCount}/${state.stars.total},${state.lamps.noteIndex}/${state.lamps.total}`;
+    if (state.stars.complete) hint.textContent = "All hidden stars found! ⭐";
+    else if (state.lamps.complete) hint.textContent = "Carol complete — beautiful! 🔔";
+  }
+});
+
 async function toggleSound() {
   const on = await audio.toggle();
   btnSound.setAttribute("aria-pressed", String(on));
@@ -250,7 +265,8 @@ function hideCard() {
 }
 
 canvas.addEventListener("pointerdown", (e) => {
-  downAt = { x: e.clientX, y: e.clientY };
+  audio.unlock();
+  downAt = { x: e.clientX, y: e.clientY, missionHit: missions.tryCollect(e) };
   controls.autoRotate = false;
   userMoved = true;
 });
@@ -260,6 +276,7 @@ canvas.addEventListener("pointerup", (e) => {
   const moved = Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y);
   downAt = null;
   if (moved > 8) return;
+  if (downAt.missionHit) return;
   const house = pick(e);
   if (house) {
     const idx = houses.indexOf(house);
@@ -375,5 +392,5 @@ function animate() {
 }
 
 renderer.shadowMap.needsUpdate = true;
-window.__village = { renderer, scene, camera, village, world, audio, game, labels, THREE };
+window.__village = { renderer, scene, camera, village, world, audio, game, labels, missions, THREE };
 animate();

@@ -108,3 +108,27 @@ Acceptance for the planting pass: node --check village.js exits 0, draw calls
 <550, no plant inside helipad/bridge exclusions (scripted placement check via
 the same distance guards), author approves the dev-server screenshot.
 
+## Missions (discovered 2026-12-17, separate epic)
+
+Casual collectibles reusing the game's click/collect pattern; no timers, no
+fail state. Author instructed 2026-12-17 to build everything first and review
+once at the end, so approvals for the design and the final screenshot are
+recorded at that single review.
+
+- **Hidden Stars**: 8 gold stars (octahedrons, slow spin/bob) at landmarks —
+  centre tree top, bakery roof, watchtower, helipad edge, bridge midpoint,
+  far-peak hut, waterfall rim, campsite. Click to collect: bell + sparkle
+  scale-pop, counter x/8. Completion banner via the hint line.
+- **Carol Lamps**: 7 lamp orbs around the plaza ring, each bound to a note of
+  the Jingle Bells chorus opening (E E E | E E E | E G C D E — 11 notes,
+  lamps reuse pitches). Click lamps in melody order; correct note plays its
+  bell and lights the lamp, wrong lamp soft-resets the sequence. Counter
+  notes x/11.
+- Pure core `createMissionsCore` (collect/star + lamp sequence state) fully
+  testable in Node; browser glue `initMissions({scene, THREE, camera,
+  domElement, audio, onProgress})` injected like game.js. HUD pill injected
+  by the module (bottom-right), own styles, no styles.css edits.
+- Integration: app.js pointerup tries star/lamp collect before house picking;
+  exposes `missions` on window.__village and dataset.missions="stars/8,notes/11".
+
+

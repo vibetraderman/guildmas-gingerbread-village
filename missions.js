@@ -1,0 +1,389 @@
+/**
+ * Hidden Stars + Carol Lamps for Gingerbread Village (docs/upgrade-design.md "Missions").
+ *
+ * Pure core `createMissionsCore` has no imports and no DOM/THREE access at
+ * import time, so Node tests can import this module safely. `initMissions`
+ * is browser glue with THREE injected by the caller.
+ *
+ * Core API:
+ *   createMissionsCore({ totalStars = 8, melody, lampNotes } = {}) -> core
+ *     melody:    note-name sequence, default the Jingle Bells opening
+ *                ["E","E","E","E","E","E","E","G","C","D","E"] (11 notes).
+ *                Numeric frequencies are also accepted.
+ *     lampNotes: note bound to each lamp index (default LAMP_NOTES, 7 lamps:
+ *                ["E","G","C","D","E","G","C"] — every melody pitch reachable).
+ *   core.collectStar(id) -> { found: [...ids], total, complete }
+ *     Re-collecting the same star (or null/undefined) is a no-op.
+ *   core.pressLamp(index) -> { advanced, noteIndex, total, complete, freq, note }
+ *     index is a lamp index (0..6) or a note name/frequency. Advances only
+ *     when the pressed lamp's note equals melody[noteIndex]; a wrong lamp
+ *     soft-resets noteIndex to 0. freq is always the pressed lamp's own
+ *     note frequency, so a wrong note still sounds. Once complete, further
+ *     presses are no-ops (advanced:false, noteIndex stays at total).
+ *   core.getState() -> { stars: { found, foundCount, total, complete },
+ *                        lamps: { noteIndex, total, complete } }
+ *
+ * Glue API:
+ *   initMissions({ scene, THREE, camera, domElement, audio, onProgress,
+ *                  core?, totalStars?, melody?, lampNotes? }) -> handle
+ *     onProgress(state) fires on any state change (core.getState() shape).
+ *     audio.bell(...) on collect/press if provided (adapts to both
+ *       audio.bell(freq, volume) and VillageAudio.bell(when, freq, velocity));
+ *       audio failures never throw.
+ *   handle = { core, tryCollect(ev) -> bool handled, update(nowMs), destroy() }
+ *     tryCollect(ev) raycasts a pointer event (stars first, then lamps);
+ *     integration should call it before house picking. The module also
+ *     listens for pointerdown itself; duplicate delivery of the same
+ *     press (down + up forwarding) is de-duplicated.
+ */
+
+export const NOTE_FREQS = { C: 523.25, D: 587.33, E: 659.25, G: 783.99 };
+export const MELODY = ["E", "E", "E", "E", "E", "E", "E", "G", "C", "D", "E"];
+export const MELODY_NOTES = MELODY;
+export const LAMP_NOTES = ["E", "G", "C", "D", "E", "G", "C"];
+export const LAMP_COUNT = 7;
+export const TOTAL_STARS = 8;
+
+// Landmark spots, verified against village.js: centre tree at (0, 0.2)
+// (existing treetop star at y 6.5, this one floats just above); bakery
+// houseDef (-15, -9); tower model at (30, -18) h 12.5; helipad pad centre
+// (-17, 24) r 3.4 — star sits beside the pad, never on it; bridge deck
+// midpoint (65, -3, -35) offset 3.2 perpendicular + raised — never on the
+// deck path; far-peak hut world ~(100.1, -72.4) on the mesa (mesa centre
+// ~(104.3, -6.2, -69.2), hut local (-4.2, -3.2)) — star above its roof;
+// waterfall rim west; NE camp camp(27, -27) (the other camp is (-13, -34)).
+export const STAR_SPOTS = [
+  { id: "centre-tree", pos: [0, 7.5, 0.2] },
+  { id: "bakery", pos: [-15, 5, -9] },
+  { id: "watchtower", pos: [30, 13, -18] },
+  { id: "helipad", pos: [-12.5, 1.2, 21] },
+  { id: "bridge", pos: [67, -1, -32.7] },
+  { id: "far-peak", pos: [100.1, -2.5, -72.4] },
+  { id: "waterfall", pos: [-38, 3, 10] },
+  { id: "campsite", pos: [27, 2.2, -27] },
+];
+
+function freqOf(note) {
+  if (typeof note === "number" && Number.isFinite(note)) return note;
+  if (typeof note === "string" && Object.prototype.hasOwnProperty.call(NOTE_FREQS, note)) {
+    return NOTE_FREQS[note];
+  }
+  return null;
+}
+
+export function createMissionsCore(options = {}) {
+  const totalStars = Number.isFinite(options.totalStars) && options.totalStars > 0
+    ? Math.floor(options.totalStars) : TOTAL_STARS;
+  const melody = Array.isArray(options.melody) && options.melody.length
+    ? [...options.melody] : [...MELODY];
+  const lampNotes = Array.isArray(options.lampNotes) && options.lampNotes.length
+    ? [...options.lampNotes] : [...LAMP_NOTES];
+
+  const found = [];
+  const foundSet = new Set();
+  let noteIndex = 0;
+
+  const starsComplete = () => found.length >= totalStars;
+  const lampsComplete = () => noteIndex >= melody.length;
+
+  function collectStar(id) {
+    if (id !== null && id !== undefined && !foundSet.has(id) && !starsComplete()) {
+      foundSet.add(id);
+      found.push(id);
+    }
+    return { found: [...found], total: totalStars, complete: starsComplete() };
+  }
+
+  function resolveLamp(index) {
+    // A note name or raw frequency identifies the pressed note directly.
+    if (typeof index === "string" && freqOf(index) !== null) return index;
+    if (typeof index === "number" && !Number.isInteger(index) && freqOf(index) !== null) return index;
+    if (Number.isInteger(index) && index >= 0 && index < lampNotes.length) return lampNotes[index];
+    return undefined;
+  }
+
+  function notesEqual(a, b) {
+    if (a === b) return true;
+    const fa = freqOf(a);
+    const fb = freqOf(b);
+    return fa !== null && fb !== null && fa === fb;
+  }
+
+  function pressLamp(index) {
+    const note = resolveLamp(index);
+    const freq = freqOf(note);
+    if (lampsComplete()) {
+      return { advanced: false, noteIndex, total: melody.length, complete: true, freq, note };
+    }
+    if (note !== undefined && notesEqual(note, melody[noteIndex])) {
+      noteIndex += 1;
+      return { advanced: true, noteIndex, total: melody.length, complete: lampsComplete(), freq, note };
+    }
+    // Wrong lamp (or unknown index): soft-reset the sequence.
+    noteIndex = 0;
+    return { advanced: false, noteIndex, total: melody.length, complete: false, freq, note };
+  }
+
+  function getState() {
+    return {
+      stars: { found: [...found], foundCount: found.length, total: totalStars, complete: starsComplete() },
+      lamps: { noteIndex, total: melody.length, complete: lampsComplete() },
+    };
+  }
+
+  return { collectStar, pressLamp, getState };
+}
+
+/* ---------------- browser glue ---------------- */
+
+const LAMP_RING_RADIUS = 10;
+const STAR_BELL_FREQ = 1174.66;
+const POP_MS = 300;
+
+const HUD_CSS = `
+.missions-hud{position:fixed;right:16px;bottom:16px;z-index:5;pointer-events:none;
+ padding:8px 14px;border-radius:999px;color:#fdf3e3;background:rgba(24,14,10,.82);
+ border:1px solid rgba(253,243,227,.18);backdrop-filter:blur(10px);
+ font:600 14px/1.4 system-ui,sans-serif;white-space:nowrap}
+@media(max-width:520px){.missions-hud{right:10px;bottom:10px;font-size:12px;padding:6px 10px}}
+`;
+
+export function initMissions(options = {}) {
+  const { scene, THREE, camera, domElement, audio, onProgress } = options;
+  const core = options.core || createMissionsCore({
+    totalStars: options.totalStars,
+    melody: options.melody,
+    lampNotes: options.lampNotes,
+  });
+
+  if (!scene || !THREE || !camera || !domElement || typeof document === "undefined") {
+    return { core, tryCollect: () => false, update: () => {}, destroy: () => {} };
+  }
+
+  /* HUD pill (module-owned DOM + injected style) */
+  const style = document.createElement("style");
+  style.id = "missions-style";
+  style.textContent = HUD_CSS;
+  document.head.appendChild(style);
+
+  const hud = document.createElement("div");
+  hud.className = "missions-hud";
+  hud.setAttribute("aria-label", "Hidden Stars and Carol Lamps progress");
+  hud.textContent = "";
+  (domElement.parentElement || document.body).appendChild(hud);
+
+  const group = new THREE.Group();
+  group.name = "missions";
+  scene.add(group);
+
+  /* Hidden stars */
+  const starGeo = new THREE.OctahedronGeometry(0.45);
+  const starMeshes = []; // { mesh, id, baseY, phase, collected }
+  for (const [i, spot] of STAR_SPOTS.entries()) {
+    const mat = new THREE.MeshStandardMaterial({
+      color: 0xffc94d, emissive: 0xffaa00, emissiveIntensity: 0.9,
+      metalness: 0.6, roughness: 0.3,
+    });
+    const mesh = new THREE.Mesh(starGeo, mat);
+    mesh.position.set(spot.pos[0], spot.pos[1], spot.pos[2]);
+    mesh.castShadow = true;
+    mesh.userData = { kind: "star", starId: spot.id };
+    group.add(mesh);
+    starMeshes.push({ mesh, id: spot.id, baseY: spot.pos[1], phase: i * 1.37, collected: false });
+  }
+
+  /* Carol lamps: 7 orbs on posts in a ring around the plaza */
+  const lampNotes = Array.isArray(options.lampNotes) && options.lampNotes.length
+    ? options.lampNotes : LAMP_NOTES;
+  const postGeo = new THREE.CylinderGeometry(0.07, 0.09, 1.7, 8);
+  const postMat = new THREE.MeshStandardMaterial({ color: 0x4a3428, roughness: 0.9 });
+  const orbGeo = new THREE.SphereGeometry(0.26, 14, 10);
+  const lampMeshes = []; // { orb, mat, index, litUntil }
+  for (let i = 0; i < LAMP_COUNT; i++) {
+    const a = (i / LAMP_COUNT) * Math.PI * 2 - Math.PI / 2;
+    const x = Math.cos(a) * LAMP_RING_RADIUS;
+    const z = Math.sin(a) * LAMP_RING_RADIUS;
+    const post = new THREE.Mesh(postGeo, postMat);
+    post.position.set(x, 0.85, z);
+    group.add(post);
+    const mat = new THREE.MeshStandardMaterial({
+      color: 0xffe9b0, emissive: 0xffc46b, emissiveIntensity: 0.55, roughness: 0.4,
+    });
+    const orb = new THREE.Mesh(orbGeo, mat);
+    orb.position.set(x, 1.95, z);
+    orb.userData = { kind: "lamp", lampIndex: i };
+    group.add(orb);
+    lampMeshes.push({ orb, mat, index: i, litUntil: 0 });
+  }
+
+  const raycaster = new THREE.Raycaster();
+  const pointer = new THREE.Vector2();
+  const popping = []; // { rec, startedAt }
+  let destroyed = false;
+
+  function ringBell(freq, velocity = 0.8) {
+    if (!audio || typeof audio.bell !== "function" || !freq) return;
+    try {
+      // VillageAudio.bell(when, freq, velocity); simple doubles take (freq, volume).
+      if (audio.ctx) audio.bell(audio.ctx.currentTime, freq, velocity);
+      else audio.bell(freq, velocity);
+    } catch { /* audio must never break collection */ }
+  }
+
+  function refreshHud() {
+    const s = core.getState();
+    hud.textContent = `\u2B50 ${s.stars.foundCount}/${s.stars.total} \u00B7 \uD83D\uDD14 ${s.lamps.noteIndex}/${s.lamps.total}`;
+  }
+
+  function notify() {
+    refreshHud();
+    if (typeof onProgress === "function") {
+      try { onProgress(core.getState()); } catch { /* listener must not break picking */ }
+    }
+  }
+
+  function lightLamp(index, now) {
+    for (const rec of lampMeshes) {
+      if (rec.index === index) {
+        rec.mat.emissiveIntensity = 2.4;
+        rec.orb.scale.setScalar(1.3);
+        rec.litUntil = now + 1200;
+      }
+    }
+  }
+
+  function dimLamps() {
+    const complete = core.getState().lamps.complete;
+    for (const rec of lampMeshes) {
+      rec.mat.emissiveIntensity = complete ? 2.0 : 0.55;
+      rec.orb.scale.setScalar(1);
+      rec.litUntil = 0;
+    }
+  }
+
+  function handleStar(rec, now) {
+    const before = core.getState().stars.foundCount;
+    rec.collected = true;
+    popping.push({ rec, startedAt: now });
+    const res = core.collectStar(rec.id);
+    ringBell(STAR_BELL_FREQ, 0.9);
+    if (res.found.length !== before) notify();
+    return res;
+  }
+
+  function handleLamp(index, now) {
+    const before = core.getState().lamps.noteIndex;
+    const res = core.pressLamp(index);
+    ringBell(res.freq, res.advanced ? 0.85 : 0.5);
+    if (res.advanced) {
+      lightLamp(index, now);
+      if (res.complete) dimLamps();
+    } else if (res.noteIndex === 0 && !res.complete) {
+      dimLamps();
+    }
+    if (res.advanced || res.noteIndex !== before) notify();
+    return res;
+  }
+
+  // De-dupe: our pointerdown listener plus an integrator forwarding the
+  // same press to tryCollect (e.g. on pointerup) must only count once.
+  let lastListenerHit = null; // { x, y, key, stamp }
+
+  function tryCollect(ev, fromListener = false) {
+    if (destroyed || !ev || !Number.isFinite(ev.clientX) || !Number.isFinite(ev.clientY)) return false;
+    const now = Number.isFinite(ev.timeStamp) ? ev.timeStamp : performance.now();
+    const rect = domElement.getBoundingClientRect();
+    if (!rect.width || !rect.height) return false;
+    pointer.x = ((ev.clientX - rect.left) / rect.width) * 2 - 1;
+    pointer.y = -((ev.clientY - rect.top) / rect.height) * 2 + 1;
+    raycaster.setFromCamera(pointer, camera);
+
+    // Stars first, then lamps.
+    const starRecs = starMeshes.filter((r) => !r.collected);
+    const starHits = raycaster.intersectObjects(starRecs.map((r) => r.mesh), false);
+    let handledKey = null;
+    if (starHits.length) {
+      const rec = starRecs.find((r) => r.mesh === starHits[0].object);
+      if (rec) { handledKey = `star:${rec.id}`; handleStar(rec, now); }
+    } else {
+      const lampHits = raycaster.intersectObjects(lampMeshes.map((r) => r.orb), false);
+      if (lampHits.length) {
+        handledKey = `lamp:${lampHits[0].object.userData.lampIndex}`;
+        handleLamp(lampHits[0].object.userData.lampIndex, now);
+      }
+    }
+    if (!handledKey) return false;
+    if (fromListener) {
+      lastListenerHit = { x: ev.clientX, y: ev.clientY, stamp: now, event: ev };
+    }
+    return true;
+  }
+
+  function tryCollectDeduped(ev) {
+    // Pre-check: a non-pointerdown (or redelivered) event at the same spot
+    // shortly after our pointerdown handling is the same press.
+    if (ev && lastListenerHit && Number.isFinite(ev.clientX)) {
+      const sameEvent = ev === lastListenerHit.event;
+      const sameSpot = ev.clientX === lastListenerHit.x && ev.clientY === lastListenerHit.y;
+      const stamp = Number.isFinite(ev.timeStamp) ? ev.timeStamp : performance.now();
+      const forwarded = ev.type && ev.type !== "pointerdown";
+      if (sameEvent || (sameSpot && forwarded && stamp - lastListenerHit.stamp >= 0 && stamp - lastListenerHit.stamp < 750)) {
+        return true; // already handled by the pointerdown listener
+      }
+    }
+    return tryCollect(ev, false);
+  }
+
+  function onPointerDown(ev) {
+    tryCollect(ev, true);
+  }
+  domElement.addEventListener("pointerdown", onPointerDown);
+
+  function update(nowMs) {
+    const now = Number.isFinite(nowMs) ? nowMs : performance.now();
+    const t = now / 1000;
+    for (const rec of starMeshes) {
+      if (rec.collected) continue;
+      rec.mesh.rotation.y = t * 1.2 + rec.phase;
+      rec.mesh.position.y = rec.baseY + Math.sin(t * 1.6 + rec.phase) * 0.22;
+    }
+    for (let i = popping.length - 1; i >= 0; i--) {
+      const { rec, startedAt } = popping[i];
+      const p = (now - startedAt) / POP_MS;
+      if (p >= 1) {
+        group.remove(rec.mesh);
+        popping.splice(i, 1);
+      } else {
+        rec.mesh.scale.setScalar(1 + Math.sin(Math.max(0, p) * Math.PI) * 0.9);
+        rec.mesh.rotation.y += 0.35;
+      }
+    }
+    const complete = core.getState().lamps.complete;
+    for (const rec of lampMeshes) {
+      if (!complete && rec.litUntil && now > rec.litUntil) {
+        rec.mat.emissiveIntensity = 0.55;
+        rec.orb.scale.setScalar(1);
+        rec.litUntil = 0;
+      }
+    }
+  }
+
+  function destroy() {
+    if (destroyed) return;
+    destroyed = true;
+    domElement.removeEventListener("pointerdown", onPointerDown);
+    if (group.parent) group.parent.remove(group);
+    starGeo.dispose();
+    for (const rec of starMeshes) rec.mesh.material.dispose();
+    postGeo.dispose();
+    postMat.dispose();
+    orbGeo.dispose();
+    for (const rec of lampMeshes) rec.mat.dispose();
+    hud.remove();
+    style.remove();
+  }
+
+  refreshHud();
+
+  return { core, tryCollect: tryCollectDeduped, update, destroy };
+}

@@ -44,7 +44,16 @@ test("positive: correct lamp sequence advances notes and completes melody", () =
     assert.equal(res.complete, i === MELODY.length - 1);
   });
   assert.equal(res.complete, true);
-  assert.deepEqual(core.getState().lamps, { noteIndex: 11, total: 11, complete: true });
+  assert.deepEqual(core.getState().lamps, { noteIndex: 11, total: 11, complete: true, next: null });
+});
+
+test("positive: state exposes the next expected note", () => {
+  const core = createMissionsCore();
+  assert.equal(core.getState().lamps.next, "E");
+  core.pressLamp(lampFor("E"));
+  assert.equal(core.getState().lamps.next, "E");
+  for (let i = 0; i < 6; i++) core.pressLamp(lampFor("E"));
+  assert.equal(core.getState().lamps.next, "G");
 });
 
 test("positive: initial state is empty", () => {
@@ -53,7 +62,7 @@ test("positive: initial state is empty", () => {
   assert.equal(state.stars.foundCount, 0);
   assert.equal(state.stars.total, 8);
   assert.equal(state.stars.complete, false);
-  assert.deepEqual(state.lamps, { noteIndex: 0, total: 11, complete: false });
+  assert.deepEqual(state.lamps, { noteIndex: 0, total: 11, complete: false, next: "E" });
 });
 
 /* ---------- negative ---------- */
@@ -67,7 +76,7 @@ test("negative: re-collecting same star is a no-op", () => {
   assert.equal(core.getState().stars.complete, false);
 });
 
-test("negative: wrong lamp resets noteIndex to 0 and still sounds its own freq", () => {
+test("negative: wrong lamp keeps progress and still sounds its own freq", () => {
   const core = createMissionsCore();
   // Advance two E notes, then press the G lamp (wrong: E expected).
   assert.equal(core.pressLamp(lampFor("E")).advanced, true);
@@ -75,13 +84,13 @@ test("negative: wrong lamp resets noteIndex to 0 and still sounds its own freq",
   assert.equal(core.getState().lamps.noteIndex, 2);
   const res = core.pressLamp(lampFor("G"));
   assert.equal(res.advanced, false);
-  assert.equal(res.noteIndex, 0);
+  assert.equal(res.noteIndex, 2);
   assert.equal(res.complete, false);
   assert.equal(res.freq, NOTE_FREQS.G);
-  assert.equal(core.getState().lamps.noteIndex, 0);
-  // Sequence restarts cleanly from E.
+  assert.equal(core.getState().lamps.noteIndex, 2);
+  // Progress is kept: the third E completes the phrase.
   assert.equal(core.pressLamp(lampFor("E")).advanced, true);
-  assert.equal(core.getState().lamps.noteIndex, 1);
+  assert.equal(core.getState().lamps.noteIndex, 3);
 });
 
 test("negative: wrong first lamp keeps noteIndex at 0", () => {

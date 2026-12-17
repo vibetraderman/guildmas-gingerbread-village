@@ -119,15 +119,19 @@ export function createMissionsCore(options = {}) {
       noteIndex += 1;
       return { advanced: true, noteIndex, total: melody.length, complete: lampsComplete(), freq, note };
     }
-    // Wrong lamp (or unknown index): soft-reset the sequence.
-    noteIndex = 0;
+    // Wrong lamp (or unknown index): keep progress, just do not advance.
     return { advanced: false, noteIndex, total: melody.length, complete: false, freq, note };
   }
 
   function getState() {
     return {
       stars: { found: [...found], foundCount: found.length, total: totalStars, complete: starsComplete() },
-      lamps: { noteIndex, total: melody.length, complete: lampsComplete() },
+      lamps: {
+        noteIndex,
+        total: melody.length,
+        complete: lampsComplete(),
+        next: lampsComplete() ? null : melody[noteIndex],
+      },
     };
   }
 
@@ -147,6 +151,43 @@ const HUD_CSS = `
  font:600 14px/1.4 system-ui,sans-serif;white-space:nowrap}
 @media(max-width:520px){.missions-hud{right:10px;bottom:10px;font-size:12px;padding:6px 10px}}
 `;
+
+/* Radial gradient sprite texture, used for the star halo and lamp glow. */
+function radialTexture(THREE) {
+  const size = 128;
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = size;
+  const ctx = canvas.getContext("2d");
+  const g = ctx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+  g.addColorStop(0, "rgba(255,255,255,1)");
+  g.addColorStop(0.35, "rgba(255,255,255,0.55)");
+  g.addColorStop(1, "rgba(255,255,255,0)");
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, size, size);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+/* Note letter drawn on a canvas so every lamp says which pitch it plays. */
+function noteTexture(THREE, letter) {
+  const size = 128;
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = size;
+  const ctx = canvas.getContext("2d");
+  ctx.clearRect(0, 0, size, size);
+  ctx.font = "700 76px ui-monospace, SFMono-Regular, Menlo, monospace";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.lineWidth = 10;
+  ctx.strokeStyle = "rgba(24,14,10,0.85)";
+  ctx.strokeText(letter, size / 2, size / 2 + 4);
+  ctx.fillStyle = "#ffe9b0";
+  ctx.fillText(letter, size / 2, size / 2 + 4);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
 
 export function initMissions(options = {}) {
   const { scene, THREE, camera, domElement, audio, onProgress } = options;
@@ -183,7 +224,10 @@ export function initMissions(options = {}) {
 
   /* Hidden stars */
   const starGeo = new THREE.OctahedronGeometry(0.45);
-  const starMeshes = []; // { mesh, id, baseY, phase, collected }
+  const hitGeo = new THREE.SphereGeometry(1.7, 8, 6);
+  const hitMat = new THREE.MeshBasicMaterial({ visible: false });
+  const glowTex = radialTexture(THREE);
+  const starMeshes = []; // { mesh, hit, id, baseY, phase, collected }
   for (const [i, spot] of STAR_SPOTS.entries()) {
     const mat = new THREE.MeshStandardMaterial({
       color: 0xffc94d, emissive: 0xffaa00, emissiveIntensity: 0.9,
@@ -194,7 +238,23 @@ export function initMissions(options = {}) {
     mesh.castShadow = true;
     mesh.userData = { kind: "star", starId: spot.id };
     group.add(mesh);
-    starMeshes.push({ mesh, id: spot.id, baseY: spot.pos[1], phase: i * 1.37, collected: false });
+
+    /* Soft halo so the star reads at village distance. */
+    const glow = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: glowTex, color: 0xffcc66, transparent: true, opacity: 0.75,
+      depthWrite: false, blending: THREE.AdditiveBlending,
+    }));
+    glow.scale.setScalar(2.6);
+    glow.position.copy(mesh.position);
+    group.add(glow);
+
+    /* Forgiving hit area: the visible gem is only 0.9 units across. */
+    const hit = new THREE.Mesh(hitGeo, hitMat);
+    hit.position.copy(mesh.position);
+    hit.userData = { kind: "star-hit", starId: spot.id };
+    group.add(hit);
+
+    starMeshes.push({ mesh, glow, hit, id: spot.id, baseY: spot.pos[1], phase: i * 1.37, collected: false });
   }
 
   /* Carol lamps: 7 orbs on posts in a ring around the plaza */
@@ -203,7 +263,9 @@ export function initMissions(options = {}) {
   const postGeo = new THREE.CylinderGeometry(0.07, 0.09, 1.7, 8);
   const postMat = new THREE.MeshStandardMaterial({ color: 0x4a3428, roughness: 0.9 });
   const orbGeo = new THREE.SphereGeometry(0.26, 14, 10);
-  const lampMeshes = []; // { orb, mat, index, litUntil }
+  const lampHitGeo = new THREE.SphereGeometry(0.95, 8, 6);
+  const lampHitMat = new THREE.MeshBasicMaterial({ visible: false });
+  const lampMeshes = []; // { orb, hit, mat, index, litUntil }
   for (let i = 0; i < LAMP_COUNT; i++) {
     const a = (i / LAMP_COUNT) * Math.PI * 2 - Math.PI / 2;
     const x = Math.cos(a) * LAMP_RING_RADIUS;
@@ -218,7 +280,23 @@ export function initMissions(options = {}) {
     orb.position.set(x, 1.95, z);
     orb.userData = { kind: "lamp", lampIndex: i };
     group.add(orb);
-    lampMeshes.push({ orb, mat, index: i, litUntil: 0 });
+
+    /* Note letter above the lamp: which pitch this lamp plays. */
+    const note = lampNotes[i % lampNotes.length];
+    const label = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: noteTexture(THREE, note), transparent: true, depthWrite: false,
+    }));
+    label.scale.setScalar(0.95);
+    label.position.set(x, 2.7, z);
+    group.add(label);
+
+    /* Forgiving hit area for tapping the small orb. */
+    const hit = new THREE.Mesh(lampHitGeo, lampHitMat);
+    hit.position.copy(orb.position);
+    hit.userData = { kind: "lamp", lampIndex: i };
+    group.add(hit);
+
+    lampMeshes.push({ orb, hit, label, mat, index: i, litUntil: 0 });
   }
 
   const raycaster = new THREE.Raycaster();
@@ -270,6 +348,7 @@ export function initMissions(options = {}) {
   function handleStar(rec, now) {
     const before = core.getState().stars.foundCount;
     rec.collected = true;
+    rec.hit.visible = false;
     popping.push({ rec, startedAt: now });
     const res = core.collectStar(rec.id);
     ringBell(STAR_BELL_FREQ, 0.9);
@@ -306,16 +385,19 @@ export function initMissions(options = {}) {
 
     // Stars first, then lamps.
     const starRecs = starMeshes.filter((r) => !r.collected);
-    const starHits = raycaster.intersectObjects(starRecs.map((r) => r.mesh), false);
+    const starHits = raycaster.intersectObjects(starRecs.map((r) => r.hit), false);
     let handledKey = null;
     if (starHits.length) {
-      const rec = starRecs.find((r) => r.mesh === starHits[0].object);
+      const rec = starRecs.find((r) => r.hit === starHits[0].object);
       if (rec) { handledKey = `star:${rec.id}`; handleStar(rec, now); }
     } else {
-      const lampHits = raycaster.intersectObjects(lampMeshes.map((r) => r.orb), false);
+      const lampHits = raycaster.intersectObjects(lampMeshes.map((r) => r.hit), false);
       if (lampHits.length) {
-        handledKey = `lamp:${lampHits[0].object.userData.lampIndex}`;
-        handleLamp(lampHits[0].object.userData.lampIndex, now);
+        const index = lampHits[0].object.userData.lampIndex;
+        if (Number.isInteger(index) && index >= 0 && index < lampMeshes.length) {
+          handledKey = `lamp:${index}`;
+          handleLamp(index, now);
+        }
       }
     }
     if (!handledKey) return false;
@@ -351,17 +433,26 @@ export function initMissions(options = {}) {
     for (const rec of starMeshes) {
       if (rec.collected) continue;
       rec.mesh.rotation.y = t * 1.2 + rec.phase;
-      rec.mesh.position.y = rec.baseY + Math.sin(t * 1.6 + rec.phase) * 0.22;
+      const y = rec.baseY + Math.sin(t * 1.6 + rec.phase) * 0.22;
+      rec.mesh.position.y = y;
+      rec.hit.position.y = y;
+      rec.glow.position.y = y;
+      rec.glow.material.opacity = 0.55 + Math.sin(t * 2.4 + rec.phase) * 0.2;
     }
     for (let i = popping.length - 1; i >= 0; i--) {
       const { rec, startedAt } = popping[i];
       const p = (now - startedAt) / POP_MS;
       if (p >= 1) {
         group.remove(rec.mesh);
+        group.remove(rec.glow);
+        group.remove(rec.hit);
+        rec.glow.material.dispose();
         popping.splice(i, 1);
       } else {
         rec.mesh.scale.setScalar(1 + Math.sin(Math.max(0, p) * Math.PI) * 0.9);
         rec.mesh.rotation.y += 0.35;
+        rec.glow.scale.setScalar(2.6 * (1 + p * 1.6));
+        rec.glow.material.opacity = 0.7 * (1 - p);
       }
     }
     const complete = core.getState().lamps.complete;
@@ -380,11 +471,22 @@ export function initMissions(options = {}) {
     domElement.removeEventListener("pointerdown", onPointerDown);
     if (group.parent) group.parent.remove(group);
     starGeo.dispose();
+    hitGeo.dispose();
+    hitMat.dispose();
+    lampHitGeo.dispose();
+    lampHitMat.dispose();
+    glowTex.dispose();
     for (const rec of starMeshes) rec.mesh.material.dispose();
     postGeo.dispose();
     postMat.dispose();
     orbGeo.dispose();
-    for (const rec of lampMeshes) rec.mat.dispose();
+    for (const rec of lampMeshes) {
+      rec.mat.dispose();
+      if (rec.label) {
+        rec.label.material.map?.dispose();
+        rec.label.material.dispose();
+      }
+    }
     if (hud) hud.remove();
     if (style) style.remove();
   }

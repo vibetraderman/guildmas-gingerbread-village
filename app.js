@@ -215,7 +215,7 @@ const missions = initMissions({
     document.documentElement.dataset.missions =
       `${state.stars.foundCount}/${state.stars.total},${state.lamps.noteIndex}/${state.lamps.total}`;
     stamps.setStars(state.stars.foundCount, state.stars.total);
-    stamps.setCarol(state.lamps.noteIndex, state.lamps.total);
+    stamps.setCarol(state.lamps.noteIndex, state.lamps.total, state.lamps.next);
     if (state.stars.complete) hint.textContent = "All hidden stars found! ⭐";
     else if (state.lamps.complete) hint.textContent = "Carol complete — beautiful! 🔔";
   }
@@ -391,5 +391,5 @@ function animate() {
 }
 
 renderer.shadowMap.needsUpdate = true;
-window.__village = { renderer, scene, camera, village, world, audio, stamps, labels, missions, THREE };
+window.__village = { renderer, scene, camera, village, world, audio, stamps, labels, missions, THREE, controls };
 animate();

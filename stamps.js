@@ -20,8 +20,8 @@ export const HOUSE_STAMPS = [
 ];
 
 const AWARDS = [
-  { id: "stars", initial: "★", label: "Star Hunter", color: "#ffd166", hint: "Find the 8 gold stars hidden around the village" },
-  { id: "carol", initial: "♪", label: "Carol Bells", color: "#8fd6ff", hint: "Tap the 7 plaza lamps in Jingle Bells order" }
+  { id: "stars", initial: "★", label: "Star Hunter", color: "#ffd166", hint: "Find the 8 gold stars glowing around the village — look up and out to the edges" },
+  { id: "carol", initial: "♪", label: "Carol Bells", color: "#8fd6ff", hint: "Tap the plaza lamps in Jingle Bells order — each lamp shows its note letter" }
 ];
 
 export function createStampCore() {
@@ -32,6 +32,7 @@ export function createStampCore() {
   let starsTotal = 8;
   let carolNotes = 0;
   let carolTotal = 11;
+  let carolNext = "E";
 
   function getState() {
     const stamps = [
@@ -46,7 +47,8 @@ export function createStampCore() {
         ...AWARDS[1],
         kind: "award",
         earned: carolDone,
-        caption: `Carol ${carolNotes}/${carolTotal}`
+        caption: `Carol ${carolNotes}/${carolTotal}`,
+        next: carolNext
       }
     ];
     return { stamps, earnedCount: stamps.filter((s) => s.earned).length, total: stamps.length };
@@ -67,9 +69,10 @@ export function createStampCore() {
       if (earned) starsDone = true;
       return { state: getState(), earned };
     },
-    setCarol(noteIndex, total) {
+    setCarol(noteIndex, total, next) {
       carolTotal = total;
       carolNotes = Math.max(0, Math.min(total, noteIndex));
+      if (typeof next === "string" && next) carolNext = next;
       const earned = !carolDone && total > 0 && noteIndex >= total;
       if (earned) carolDone = true;
       return { state: getState(), earned };
@@ -219,9 +222,11 @@ export function initStamps(options = {}) {
     if (housesDone < 6) {
       text = `Explore: <b>click a house</b> to claim its stamp (${housesDone}/6)`;
     } else if (!stampById("stars").earned) {
-      text = "Hunt the <b>8 hidden gold stars</b> · hint: look up and around the edges";
+      const stars = stampById("stars");
+      text = `Hunt the <b>8 gold stars</b> (${stars.caption.replace("Stars ", "")}) · they glow gold`;
     } else if (!stampById("carol").earned) {
-      text = "Ring the <b>plaza lamps</b> in Jingle Bells order";
+      const carol = stampById("carol");
+      text = `Ring the <b>plaza lamps</b> in Jingle Bells order · next note <b>${carol.next || "E"}</b>`;
     } else {
       text = "<b>Every stamp earned</b> — merry Christmas!";
     }

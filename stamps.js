@@ -64,8 +64,8 @@ export function createStampCore() {
 }
 
 const CSS = `
-.stamp-book{position:fixed;left:14px;top:50%;transform:translateY(-50%);z-index:5;
- display:flex;flex-direction:column;gap:8px;align-items:center;
+.stamp-book{position:fixed;left:14px;bottom:14px;z-index:5;
+ display:flex;flex-direction:row;gap:8px;align-items:center;
  padding:10px 8px;border-radius:16px;color:#fdf3e3;background:rgba(24,14,10,.72);
  border:1px solid rgba(253,243,227,.16);backdrop-filter:blur(8px);
  font:600 9px/1 system-ui,sans-serif;letter-spacing:.12em}
@@ -76,7 +76,7 @@ const CSS = `
 .stamp-book .stamp.earned{border-style:solid;color:#241a16;transform:rotate(-8deg);animation:stamp-pop .35s ease}
 .stamp-book .stamp-count{color:#f2c879;font-size:11px;letter-spacing:.08em}
 @keyframes stamp-pop{0%{transform:rotate(-8deg) scale(1.7)}100%{transform:rotate(-8deg) scale(1)}}
-@media(max-width:640px){.stamp-book{left:8px;padding:7px 6px;gap:6px}
+@media(max-width:640px){.stamp-book{left:8px;bottom:8px;padding:7px 6px;gap:6px}
  .stamp-book .stamp{width:36px;height:36px;font-size:14px}
  .stamp-book .stamp.award{width:42px;height:42px;font-size:18px}}
 `;

@@ -189,6 +189,24 @@ function noteTexture(THREE, letter) {
   return tex;
 }
 
+/* Ring outline texture for the lamp pulse and star pickup burst. */
+function ringTexture(THREE) {
+  const size = 128;
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = size;
+  const ctx = canvas.getContext("2d");
+  ctx.strokeStyle = "rgba(255,255,255,1)";
+  ctx.lineWidth = 7;
+  ctx.shadowColor = "rgba(255,255,255,.9)";
+  ctx.shadowBlur = 10;
+  ctx.beginPath();
+  ctx.arc(size / 2, size / 2, size / 2 - 14, 0, Math.PI * 2);
+  ctx.stroke();
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
 export function initMissions(options = {}) {
   const { scene, THREE, camera, domElement, audio, onProgress } = options;
   const showHud = options.hud !== false;
@@ -199,7 +217,7 @@ export function initMissions(options = {}) {
   });
 
   if (!scene || !THREE || !camera || !domElement || typeof document === "undefined") {
-    return { core, tryCollect: () => false, update: () => {}, destroy: () => {} };
+    return { core, tryCollect: () => false, hoverTest: () => false, update: () => {}, destroy: () => {} };
   }
 
   /* HUD pill (module-owned DOM + injected style); the stamp book supersedes it. */
@@ -227,6 +245,9 @@ export function initMissions(options = {}) {
   const hitGeo = new THREE.SphereGeometry(1.7, 8, 6);
   const hitMat = new THREE.MeshBasicMaterial({ visible: false });
   const glowTex = radialTexture(THREE);
+  const ringTex = ringTexture(THREE);
+  const sparks = []; // { sprite, vx, vy, vz, born, life }
+  const rings = [];  // { sprite, born, life, from, to }
   const starMeshes = []; // { mesh, hit, id, baseY, phase, collected }
   for (const [i, spot] of STAR_SPOTS.entries()) {
     const mat = new THREE.MeshStandardMaterial({
@@ -304,13 +325,68 @@ export function initMissions(options = {}) {
   const popping = []; // { rec, startedAt }
   let destroyed = false;
 
+  function ensureAudio() {
+    if (!audio) return;
+    try {
+      if (!audio.ctx && typeof audio.unlock === "function") audio.unlock();
+    } catch { /* audio must never break collection */ }
+  }
+
   function ringBell(freq, velocity = 0.8) {
+    ensureAudio();
     if (!audio || typeof audio.bell !== "function" || !freq) return;
     try {
       // VillageAudio.bell(when, freq, velocity); simple doubles take (freq, volume).
       if (audio.ctx) audio.bell(audio.ctx.currentTime, freq, velocity);
       else audio.bell(freq, velocity);
     } catch { /* audio must never break collection */ }
+  }
+
+  function sfx(name) {
+    ensureAudio();
+    if (!audio || typeof audio.sfx !== "function") return false;
+    try {
+      if (!audio.ctx) return false;
+      audio.sfx(name);
+      return true;
+    } catch { return false; }
+  }
+
+  function spawnRing(pos, color, from = 0.6, to = 4.2, life = 520) {
+    const sprite = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: ringTex, color, transparent: true, opacity: 0.95,
+      depthWrite: false, blending: THREE.AdditiveBlending,
+    }));
+    sprite.position.copy(pos);
+    sprite.scale.setScalar(from);
+    group.add(sprite);
+    rings.push({ sprite, born: performance.now(), life, from, to });
+  }
+
+  function spawnSparks(pos, color, count = 10) {
+    for (let i = 0; i < count; i++) {
+      const sprite = new THREE.Sprite(new THREE.SpriteMaterial({
+        map: glowTex, color, transparent: true, opacity: 1,
+        depthWrite: false, blending: THREE.AdditiveBlending,
+      }));
+      const size = 0.5 + Math.random() * 0.55;
+      sprite.position.copy(pos);
+      sprite.scale.setScalar(size);
+      group.add(sprite);
+      const a = Math.random() * Math.PI * 2;
+      const up = 0.5 + Math.random() * 1.9;
+      const spread = 0.9 + Math.random() * 1.7;
+      sparks.push({
+        sprite,
+        ox: pos.x, oy: pos.y, oz: pos.z,
+        vx: Math.cos(a) * spread,
+        vy: up,
+        vz: Math.sin(a) * spread,
+        size,
+        born: performance.now(),
+        life: 620 + Math.random() * 300,
+      });
+    }
   }
 
   function refreshHud() {
@@ -349,9 +425,12 @@ export function initMissions(options = {}) {
     const before = core.getState().stars.foundCount;
     rec.collected = true;
     rec.hit.visible = false;
+    const pos = rec.mesh.position.clone();
     popping.push({ rec, startedAt: now });
+    spawnSparks(pos, 0xffd166, 16);
+    spawnRing(pos, 0xffd166, 0.6, 6.4, 640);
     const res = core.collectStar(rec.id);
-    ringBell(STAR_BELL_FREQ, 0.9);
+    if (!sfx("star")) ringBell(STAR_BELL_FREQ, 0.9);
     if (res.found.length !== before) notify();
     return res;
   }
@@ -359,12 +438,18 @@ export function initMissions(options = {}) {
   function handleLamp(index, now) {
     const before = core.getState().lamps.noteIndex;
     const res = core.pressLamp(index);
-    ringBell(res.freq, res.advanced ? 0.85 : 0.5);
+    const orbPos = lampMeshes[index].orb.position.clone();
     if (res.advanced) {
+      ringBell(res.freq, 0.9);
+      sfx("sparkle");
       lightLamp(index, now);
-      if (res.complete) dimLamps();
-    } else if (res.noteIndex === 0 && !res.complete) {
-      dimLamps();
+      spawnRing(orbPos, res.complete ? 0x8fd6ff : 0xffe9b0, 0.4, res.complete ? 5.2 : 3.4, res.complete ? 650 : 480);
+      if (res.complete) {
+        spawnSparks(orbPos, 0x8fd6ff, 14);
+        dimLamps();
+      }
+    } else if (!sfx("miss")) {
+      ringBell(res.freq, 0.5);
     }
     if (res.advanced || res.noteIndex !== before) notify();
     return res;
@@ -427,8 +512,36 @@ export function initMissions(options = {}) {
   }
   domElement.addEventListener("pointerdown", onPointerDown);
 
+  /* Raycast a pointer event at the current scene state, without side effects. */
+  function castAt(ev) {
+    if (destroyed || !ev || !Number.isFinite(ev.clientX) || !Number.isFinite(ev.clientY)) return null;
+    const rect = domElement.getBoundingClientRect();
+    if (!rect.width || !rect.height) return null;
+    pointer.x = ((ev.clientX - rect.left) / rect.width) * 2 - 1;
+    pointer.y = -((ev.clientY - rect.top) / rect.height) * 2 + 1;
+    raycaster.setFromCamera(pointer, camera);
+    const starRecs = starMeshes.filter((r) => !r.collected);
+    const starHits = raycaster.intersectObjects(starRecs.map((r) => r.hit), false);
+    if (starHits.length) {
+      const rec = starRecs.find((r) => r.hit === starHits[0].object);
+      if (rec) return { type: "star", rec };
+    }
+    const lampHits = raycaster.intersectObjects(lampMeshes.map((r) => r.hit), false);
+    if (lampHits.length) {
+      const index = lampHits[0].object.userData.lampIndex;
+      if (Number.isInteger(index) && index >= 0 && index < lampMeshes.length) return { type: "lamp", index };
+    }
+    return null;
+  }
+
+  /* True when the pointer is over a collectable star or a carol lamp. */
+  function hoverTest(ev) {
+    return castAt(ev) !== null;
+  }
+
   function update(nowMs) {
     const now = Number.isFinite(nowMs) ? nowMs : performance.now();
+    const real = performance.now();
     const t = now / 1000;
     for (const rec of starMeshes) {
       if (rec.collected) continue;
@@ -455,6 +568,36 @@ export function initMissions(options = {}) {
         rec.glow.material.opacity = 0.7 * (1 - p);
       }
     }
+    for (let i = sparks.length - 1; i >= 0; i--) {
+      const s = sparks[i];
+      const sec = (real - s.born) / 1000;
+      const p = (real - s.born) / s.life;
+      if (p >= 1) {
+        group.remove(s.sprite);
+        s.sprite.material.dispose();
+        sparks.splice(i, 1);
+        continue;
+      }
+      s.sprite.position.set(
+        s.ox + s.vx * sec,
+        s.oy + s.vy * sec - 2.4 * sec * sec,
+        s.oz + s.vz * sec
+      );
+      s.sprite.material.opacity = 1 - p;
+      s.sprite.scale.setScalar(s.size * (1 - p * 0.6));
+    }
+    for (let i = rings.length - 1; i >= 0; i--) {
+      const r = rings[i];
+      const p = (real - r.born) / r.life;
+      if (p >= 1) {
+        group.remove(r.sprite);
+        r.sprite.material.dispose();
+        rings.splice(i, 1);
+        continue;
+      }
+      r.sprite.scale.setScalar(r.from + (r.to - r.from) * p);
+      r.sprite.material.opacity = 0.95 * (1 - p);
+    }
     const complete = core.getState().lamps.complete;
     for (const rec of lampMeshes) {
       if (!complete && rec.litUntil && now > rec.litUntil) {
@@ -476,6 +619,11 @@ export function initMissions(options = {}) {
     lampHitGeo.dispose();
     lampHitMat.dispose();
     glowTex.dispose();
+    ringTex.dispose();
+    for (const s of sparks) { group.remove(s.sprite); s.sprite.material.dispose(); }
+    sparks.length = 0;
+    for (const r of rings) { group.remove(r.sprite); r.sprite.material.dispose(); }
+    rings.length = 0;
     for (const rec of starMeshes) rec.mesh.material.dispose();
     postGeo.dispose();
     postMat.dispose();
@@ -493,5 +641,5 @@ export function initMissions(options = {}) {
 
   refreshHud();
 
-  return { core, tryCollect: tryCollectDeduped, update, destroy };
+  return { core, tryCollect: tryCollectDeduped, hoverTest, update, destroy };
 }

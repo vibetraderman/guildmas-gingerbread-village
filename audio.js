@@ -171,6 +171,25 @@ export class VillageAudio {
     osc.stop(when + 1.8);
   }
 
+  /* Short bright noise shimmer layered over bells. */
+  sparkle(when, duration = 0.12, volume = 0.4) {
+    const ctx = this.ctx;
+    const src = ctx.createBufferSource();
+    src.buffer = this.noiseBuffer;
+    src.playbackRate.value = 1.6;
+    const filter = ctx.createBiquadFilter();
+    filter.type = "highpass";
+    filter.frequency.setValueAtTime(3500, when);
+    filter.frequency.exponentialRampToValueAtTime(7000, when + duration);
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.0001, when);
+    gain.gain.linearRampToValueAtTime(0.28 * volume, when + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.0001, when + duration);
+    src.connect(filter).connect(gain).connect(this.master);
+    src.start(when);
+    src.stop(when + duration + 0.05);
+  }
+
   schedule() {
     if (!this.ctx || !this.enabled) return;
     const now = this.ctx.currentTime;
@@ -274,6 +293,35 @@ export class VillageAudio {
     if (name === "select") {
       this.bell(now, 880, 0.9);
       this.bell(now + 0.09, 1174.66, 0.7);
+      return;
+    }
+
+    if (name === "star") {
+      this.bell(now, 880, 0.9);
+      this.bell(now + 0.07, 1108.73, 0.9);
+      this.bell(now + 0.14, 1318.51, 0.95);
+      this.bell(now + 0.21, 1760, 0.85);
+      this.sparkle(now, 0.16, 0.7);
+      return;
+    }
+
+    if (name === "sparkle") {
+      this.sparkle(now, 0.07, 0.32);
+      return;
+    }
+
+    if (name === "miss") {
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(240, now);
+      osc.frequency.exponentialRampToValueAtTime(150, now + 0.14);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(0.07, now + 0.012);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.18);
+      osc.connect(gain).connect(this.master);
+      osc.start(now);
+      osc.stop(now + 0.2);
       return;
     }
 

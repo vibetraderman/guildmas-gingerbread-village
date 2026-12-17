@@ -206,3 +206,22 @@ h1 {
 @media (prefers-reduced-motion: reduce) {
   .card { animation: none; }
 }
+
+/* Pointer click feedback: a quick ring at the click point. */
+.click-ripple {
+  position: fixed;
+  z-index: 8;
+  width: 16px;
+  height: 16px;
+  margin: -8px 0 0 -8px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 214, 150, 0.9);
+  box-shadow: 0 0 14px rgba(255, 190, 90, 0.75);
+  pointer-events: none;
+  animation: click-ripple 0.48s ease-out forwards;
+}
+
+@keyframes click-ripple {
+  0% { transform: scale(0.4); opacity: 0.95; }
+  100% { transform: scale(3.4); opacity: 0; }
+}

@@ -265,10 +265,21 @@ function hideCard() {
 
 canvas.addEventListener("pointerdown", (e) => {
   audio.unlock();
+  spawnClickRipple(e.clientX, e.clientY);
   downAt = { x: e.clientX, y: e.clientY, missionHit: missions.tryCollect(e) };
   controls.autoRotate = false;
   userMoved = true;
 });
+
+/* Short ring at the pointer, so every click answers where it landed. */
+function spawnClickRipple(x, y) {
+  const el = document.createElement("span");
+  el.className = "click-ripple";
+  el.style.left = `${x}px`;
+  el.style.top = `${y}px`;
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 520);
+}
 
 canvas.addEventListener("pointerup", (e) => {
   if (!downAt) return;
@@ -287,7 +298,7 @@ canvas.addEventListener("pointerup", (e) => {
 
 canvas.addEventListener("pointermove", (e) => {
   if (e.buttons !== 0) return;
-  canvas.style.cursor = pick(e) ? "pointer" : "grab";
+  canvas.style.cursor = (missions.hoverTest(e) || pick(e)) ? "pointer" : "grab";
 });
 
 document.getElementById("card-close").addEventListener("click", () => {

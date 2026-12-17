@@ -152,14 +152,26 @@ const CSS = `
 .stamp-slot.pop .seal:after{content:"";position:absolute;inset:4%;border-radius:50%;
  background:var(--ink,#ff9a52);opacity:0;animation:seal-flash .5s ease-out .24s both}
 .stamp-book .count{color:#ffb877;font-size:15px;letter-spacing:.06em;align-self:center;padding-left:2px}
-.stamp-tip{display:none;gap:6px;flex-direction:column;padding:10px 12px;border-radius:12px;
- background:rgba(255,255,255,.06);border:1px solid rgba(253,243,227,.14)}
-.stamp-tip.show{display:flex}
+.stamp-tip{display:none;flex-direction:column;gap:7px;position:fixed;left:16px;bottom:120px;z-index:7;
+ width:min(440px,calc(100vw - 32px));padding:13px 15px 14px;border-radius:14px;color:#fdf3e3;
+ background:linear-gradient(180deg,rgba(48,29,20,.97),rgba(24,14,10,.98));
+ border:1px solid rgba(255,184,119,.38);box-shadow:0 16px 40px rgba(0,0,0,.5);
+ font:600 12px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;
+ transform-origin:bottom left;pointer-events:auto}
+.stamp-tip.show{display:flex;animation:tip-in .2s cubic-bezier(.2,.9,.3,1.15) both}
+.stamp-tip:after{content:"";position:absolute;left:26px;bottom:-7px;width:12px;height:12px;
+ background:rgba(26,15,11,.98);border-right:1px solid rgba(255,184,119,.38);
+ border-bottom:1px solid rgba(255,184,119,.38);transform:rotate(45deg)}
 .stamp-tip .tip-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
 .stamp-tip .tip-title{font-size:15px;font-weight:700;color:#ffe6c4;letter-spacing:.02em;text-transform:none}
-.stamp-tip .tip-state{font-size:12px;letter-spacing:.04em;color:rgba(253,243,227,.65)}
+.stamp-tip .tip-state{font-size:12px;letter-spacing:.04em;color:rgba(253,243,227,.65);margin-left:auto}
+.stamp-tip .tip-close{flex:none;width:26px;height:26px;border-radius:50%;border:1px solid rgba(253,243,227,.22);
+ background:rgba(255,255,255,.06);color:#fdf3e3;font:700 14px/1 system-ui,sans-serif;cursor:pointer;
+ display:grid;place-items:center;padding:0;align-self:flex-start}
+.stamp-tip .tip-close:hover{background:rgba(255,255,255,.14)}
 .stamp-tip .tip-body{margin:0;font-size:14px;line-height:1.5;font-weight:500;
- color:rgba(253,243,227,.9);text-transform:none;letter-spacing:.01em}
+ color:rgba(253,243,227,.92);text-transform:none;letter-spacing:.01em}
+@keyframes tip-in{0%{opacity:0;transform:translateY(8px) scale(.97)}100%{opacity:1;transform:none}}
 .stamp-seq{display:flex;flex-wrap:wrap;gap:5px;align-items:center}
 .stamp-seq .seq-label{font-size:11.5px;color:#8fd6ff;letter-spacing:.06em;margin-right:2px}
 .stamp-seq .n{display:grid;place-items:center;width:26px;height:26px;border-radius:7px;
@@ -188,7 +200,9 @@ const CSS = `
  .stamp-slot .seal .mark{font-size:19px}.stamp-slot.award .seal .mark{font-size:18px}
  .stamp-slot .cap{font-size:9px}
  .stamp-book .count{font-size:13px}
- .stamp-tip .tip-body{font-size:12px}
+ .stamp-tip{width:calc(100vw - 20px);padding:11px 12px}
+ .stamp-tip .tip-body{font-size:13px}
+ .stamp-tip:after{left:20px}
  .stamp-toast{font-size:13px;padding:10px 16px;white-space:normal;text-align:center;max-width:92vw}
 }
 `;
@@ -245,7 +259,7 @@ export function initStamps(options = {}) {
   title.textContent = "Stamp book";
   const hint = document.createElement("span");
   hint.className = "book-hint";
-  hint.textContent = "click a stamp to read its objective";
+  hint.textContent = "click a stamp for its guide";
   head.append(title, hint);
   book.appendChild(head);
 
@@ -256,7 +270,7 @@ export function initStamps(options = {}) {
   const tip = document.createElement("div");
   tip.className = "stamp-tip";
   tip.setAttribute("role", "status");
-  book.appendChild(tip);
+  document.body.appendChild(tip);
 
   const rail = document.createElement("div");
   rail.className = "rail";
@@ -338,7 +352,13 @@ export function initStamps(options = {}) {
     const tipState = document.createElement("span");
     tipState.className = "tip-state";
     tipState.textContent = earnedText + progress;
-    headRow.append(tipTitle, tipState);
+    const close = document.createElement("button");
+    close.type = "button";
+    close.className = "tip-close";
+    close.setAttribute("aria-label", "Close stamp guide");
+    close.textContent = "\u00d7";
+    close.addEventListener("click", () => toggleTip(selectedId));
+    headRow.append(tipTitle, tipState, close);
 
     const body = document.createElement("p");
     body.className = "tip-body";
@@ -346,6 +366,10 @@ export function initStamps(options = {}) {
 
     tip.append(headRow, body);
 
+    /* Float just above the book, aligned to its left edge. */
+    const r = book.getBoundingClientRect();
+    tip.style.left = `${Math.max(10, r.left)}px`;
+    tip.style.bottom = `${Math.max(10, innerHeight - r.top + 10)}px`;
     tip.classList.add("show");
   }
 
@@ -444,6 +468,7 @@ export function initStamps(options = {}) {
     setCarol: (idx, total, next) => after(core.setCarol(idx, total, next)),
     destroy() {
       book.remove();
+      tip.remove();
       toast.remove();
       style.remove();
     }

@@ -7,7 +7,7 @@ import { VILLAGE } from "./story.js";
 import { loadAssets, instance as spawnModel } from "./models.js?v=3";
 import { createLabels } from "./labels.js";
 import { initStamps } from "./stamps.js";
-import { initMissions } from "./missions.js";
+import { initMissions, MELODY } from "./missions.js";
 
 const canvas = document.getElementById("scene");
 const card = document.getElementById("card");
@@ -196,6 +196,7 @@ const audio = new VillageAudio();
 
 const stamps = initStamps({
   audio,
+  melody: MELODY,
   onProgress: (state) => {
     document.documentElement.dataset.stamps = `${state.earnedCount}/${state.total}`;
     if (state.earnedCount === state.total) {

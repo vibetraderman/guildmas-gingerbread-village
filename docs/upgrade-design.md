@@ -1,0 +1,74 @@
+# Village upgrade design
+
+Origin: 2026-12-17 audit. Default framing left the village at ~40% of frame width
+with empty snow and the dark cliff underside filling the foreground. Competitors
+(gusdndhdld123: named houses + catch game; tuboshu321: labelled houses + progress
+UI) read instantly. This spec fixes contracts so camera/labels/game/og issues run
+in parallel on disjoint files.
+
+## Camera (Issue #10, app.js only)
+
+Goal in a 1200x800 screenshot: built-up village spans 65-75% of frame width,
+cliff underside <=15% of frame height, aurora still visible in the top quarter.
+
+- Desktop: position (2, 15, 54), target (2, 2.5, -4)
+- Tablet: position (3, 19, 68), target (3, 2.5, -4)
+- Mobile (portrait is narrower): position (4, 24, 86), target (4, 3, -4)
+
+Tune exposure down slightly (snow texture, window glow) after framing.
+Keep OrbitControls damping and limits unchanged.
+
+## Labels (Issue #11, labels.js + tests/labels.test.mjs only)
+
+Pure core, no DOM/THREE at import time:
+
+- `projectLabel(point, camera, width, height)` where point/camera are plain
+  arrays: point [x,y,z]; camera {position, forward, right, up, tanHalfFovY, aspect}.
+  Returns `{x, y}` in pixels, or `null` when the point is behind the camera
+  (dot(point-position, forward) <= 0) or outside the frustum.
+- `createLabels(items)` (browser only): items `[{id, title, y}]` where y is a
+  world-space Y offset above the anchor. Builds one absolutely-positioned div
+  per item inside a container the module creates; exposes
+  `update(cameraLike, width, height)`, `setVisible(id, bool)`, `destroy()`.
+  Caller (integration) extracts camera basis arrays from THREE each frame.
+- Styles are injected by the module as a `<style>` tag (no styles.css edits).
+
+## Game (Issue #12, game.js + tests/game.test.mjs only)
+
+Pure core first, three.js glue injected:
+
+- `createGameCore({rng, durationMs=60000})`: state machine
+  idle -> running -> finished. `collect(id, now)` scores only live candies;
+  `expire(id)` removes without scoring; `tick(now)` spawns/ends by clock.
+  Quest: `markVisited(id)` returns `{visited, total, complete}`; repeats are
+  no-ops. Best score persists through an injected storage adapter
+  (`{get(k), set(k,v)}`, default localStorage in browser).
+- `initGame({scene, THREE, camera, renderer, domElement, audio, onScore})`:
+  browser glue only, called by integration. Spawns falling gumdrop meshes over
+  the plaza, raycast click/tap collection, score/timer HUD created by the
+  module, sound callback `audio.bell(freq)` on collect.
+- No imports at module top level (THREE injected), so Node tests import safely.
+
+## OG image (Issue #13, index.html head + assets/og.jpg)
+
+- `og:image`, `og:title`, `og:description`, `twitter:card=summary_large_image`
+  in `<head>` only.
+- `assets/og.jpg`: 1200x630 crop of the village in the new framing, <300 KB.
+
+## Integration (Issue #14)
+
+Single writer for app.js: import labels/game modules, call label update in the
+render loop with extracted camera basis, forward house clicks to
+`markVisited`, add HUD buttons (Candy Catch start, quest progress), then
+verify + deploy. Audio bell hookup: `audio.bell(1174.66, volume)` shape per
+audio.js.
+
+## File ownership (parallel safety)
+
+| Issue | Owns | Must not touch |
+|---|---|---|
+| camera | app.js camera/exposure lines | village.js, index.html |
+| labels | labels.js, tests/labels.test.mjs | app.js, index.html, styles.css |
+| game | game.js, tests/game.test.mjs | app.js, index.html, styles.css |
+| og | index.html head, assets/og.jpg | body of index.html, app.js |
+| integration | app.js wiring, index.html body HUD | module internals |

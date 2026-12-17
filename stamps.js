@@ -172,17 +172,22 @@ const CSS = `
 .stamp-tip .tip-body{margin:0;font-size:14px;line-height:1.5;font-weight:500;
  color:rgba(253,243,227,.92);text-transform:none;letter-spacing:.01em}
 @keyframes tip-in{0%{opacity:0;transform:translateY(8px) scale(.97)}100%{opacity:1;transform:none}}
-.stamp-seq{display:none;position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:6;
- align-items:center;gap:6px;padding:9px 16px;border-radius:999px;color:#fdf3e3;
+.stamp-seq{display:none;position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:6;
+ align-items:center;gap:6px;padding:21px 16px 9px;border-radius:22px;color:#fdf3e3;
  background:linear-gradient(180deg,rgba(38,23,17,.95),rgba(20,12,9,.98));
  border:1px solid rgba(143,214,255,.5);box-shadow:0 10px 28px rgba(0,0,0,.48);
  backdrop-filter:blur(10px);font:700 14px/1.2 ui-monospace,SFMono-Regular,Menlo,monospace}
 .stamp-seq .seq-label{font-size:13px;color:#8fd6ff;letter-spacing:.08em;text-transform:uppercase;margin-right:4px}
-.stamp-seq .n{display:grid;place-items:center;width:30px;height:30px;border-radius:8px;
- font-size:16px;font-weight:700;background:rgba(253,243,227,.1);color:rgba(253,243,227,.62)}
+.stamp-seq .n{position:relative;display:grid;place-items:center;width:30px;height:30px;border-radius:8px;
+ font-size:16px;font-weight:700;background:rgba(253,243,227,.1);color:rgba(253,243,227,.62);
+ transition:transform .15s ease}
 .stamp-seq .n.done{background:rgba(143,214,255,.22);color:#a9e2ff}
 .stamp-seq .n.now{background:#ff9a52;color:#231409;box-shadow:0 0 14px rgba(255,154,82,.7);
- animation:seq-beat 1.1s ease-in-out infinite}
+ transform:scale(1.14);animation:seq-beat 1.1s ease-in-out infinite}
+.stamp-seq .n.now:before{content:"";position:absolute;top:-13px;left:50%;margin-left:-6px;
+ border-left:6px solid transparent;border-right:6px solid transparent;border-top:9px solid #ffb877;
+ filter:drop-shadow(0 0 6px rgba(255,154,82,.95));animation:seq-point 0.9s ease-in-out infinite}
+.stamp-seq .seq-left{margin-left:8px;font-size:13px;font-weight:700;color:#ffd7a8;letter-spacing:.03em;white-space:nowrap}
 .stamp-toast{position:fixed;left:50%;top:84px;transform:translateX(-50%) translateY(-14px);
  z-index:7;pointer-events:none;opacity:0;transition:opacity .25s ease,transform .3s cubic-bezier(.2,.9,.3,1.25);
  padding:12px 22px;border-radius:999px;color:#fff7e8;
@@ -194,7 +199,8 @@ const CSS = `
 @keyframes seal-press{0%{opacity:0;transform:rotate(calc(var(--tilt,0deg) - 12deg)) scale(1.45)}
  100%{opacity:1;transform:rotate(var(--tilt,0deg)) scale(1)}}
 @keyframes seal-flash{0%{opacity:.32;transform:scale(.92)}100%{opacity:0;transform:scale(1.18)}}
-@keyframes seq-beat{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}
+@keyframes seq-beat{0%,100%{transform:scale(1.14)}50%{transform:scale(1.04)}}
+@keyframes seq-point{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
 @media(max-width:760px){
  .stamp-book{left:10px;bottom:10px;width:calc(100vw - 20px);padding:10px 11px;gap:7px}
  .stamp-book .book-hint{display:none}
@@ -207,9 +213,10 @@ const CSS = `
  .stamp-tip{width:calc(100vw - 20px);padding:11px 12px}
  .stamp-tip .tip-body{font-size:13px}
  .stamp-tip:after{left:20px}
- .stamp-seq{top:66px;gap:4px;padding:7px 10px}
+ .stamp-seq{top:62px;gap:4px;padding:13px 10px 7px}
  .stamp-seq .seq-label{display:none}
  .stamp-seq .n{width:24px;height:24px;font-size:13px}
+ .stamp-seq .seq-left{font-size:11.5px;margin-left:4px}
  .stamp-toast{top:126px}
  .stamp-toast{font-size:13px;padding:10px 16px;white-space:normal;text-align:center;max-width:92vw}
 }
@@ -408,6 +415,11 @@ export function initStamps(options = {}) {
       chip.textContent = note;
       seq.appendChild(chip);
     });
+    const left = document.createElement("span");
+    left.className = "seq-left";
+    const remaining = melody.length - noteIndex;
+    left.textContent = remaining === 1 ? "1 to go" : `${remaining} to go`;
+    seq.appendChild(left);
   }
 
   function render(next) {

@@ -361,6 +361,17 @@ export function initMissions(options = {}) {
     } catch { return false; }
   }
 
+  /* Play the full Jingle Bells tune after the player completes the lamps. */
+  function playCarolCelebration() {
+    ensureAudio();
+    if (!audio || !audio.ctx || typeof audio.playCarol !== "function") return;
+    try {
+      const start = audio.ctx.currentTime + 1.15;
+      const length = audio.playCarol(start, 2.6);
+      if (Number.isFinite(length)) audio.nextCarol = start + length + 8;
+    } catch { /* celebration must never break the game */ }
+  }
+
   function spawnRing(pos, color, from = 0.6, to = 4.2, life = 520) {
     const sprite = new THREE.Sprite(new THREE.SpriteMaterial({
       map: ringTex, color, transparent: true, opacity: 0.95,
@@ -456,6 +467,7 @@ export function initMissions(options = {}) {
       if (res.complete) {
         spawnSparks(orbPos, 0x8fd6ff, 14);
         dimLamps();
+        playCarolCelebration();
       }
     } else if (!sfx("miss")) {
       ringBell(res.freq, 0.5);

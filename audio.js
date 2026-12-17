@@ -248,7 +248,7 @@ export class VillageAudio {
   }
 
   /** Soft music-box bells playing a public-domain carol. Returns its length in seconds. */
-  playCarol(when) {
+  playCarol(when, gainScale = 1) {
     const ctx = this.ctx;
     let t = when;
 
@@ -263,7 +263,7 @@ export class VillageAudio {
 
         const gain = ctx.createGain();
         gain.gain.setValueAtTime(0.0001, t);
-        gain.gain.linearRampToValueAtTime(0.075, t + 0.02);
+        gain.gain.linearRampToValueAtTime(0.075 * gainScale, t + 0.02);
         gain.gain.exponentialRampToValueAtTime(0.0001, t + Math.max(0.45, dur * 1.6));
 
         const delay = ctx.createDelay(0.5);

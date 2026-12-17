@@ -6,7 +6,7 @@ import { VillageAudio } from "./audio.js";
 import { VILLAGE } from "./story.js";
 import { loadAssets, instance as spawnModel } from "./models.js?v=3";
 import { createLabels } from "./labels.js";
-import { initGame } from "./game.js";
+import { initStamps } from "./stamps.js";
 import { initMissions } from "./missions.js";
 
 const canvas = document.getElementById("scene");
@@ -194,17 +194,12 @@ let snowing = true;
 
 const audio = new VillageAudio();
 
-const game = initGame({
-  scene,
-  THREE,
-  camera,
-  domElement: canvas,
+const stamps = initStamps({
   audio,
-  onQuest: (quest) => {
-    document.documentElement.dataset.quest = `${quest.visited.length}/${quest.total}`;
-    if (quest.complete) {
-      hint.textContent = "Village visited — every house explored! 🧦";
-      audio.sfx("select");
+  onProgress: (state) => {
+    document.documentElement.dataset.stamps = `${state.earnedCount}/${state.total}`;
+    if (state.earnedCount === state.total) {
+      hint.textContent = "Stamp book complete — every stamp earned! 🎄";
     }
   }
 });
@@ -218,6 +213,8 @@ const missions = initMissions({
   onProgress: (state) => {
     document.documentElement.dataset.missions =
       `${state.stars.foundCount}/${state.stars.total},${state.lamps.noteIndex}/${state.lamps.total}`;
+    stamps.setStars(state.stars.foundCount, state.stars.total);
+    stamps.setCarol(state.lamps.noteIndex, state.lamps.total);
     if (state.stars.complete) hint.textContent = "All hidden stars found! ⭐";
     else if (state.lamps.complete) hint.textContent = "Carol complete — beautiful! 🔔";
   }
@@ -274,13 +271,14 @@ canvas.addEventListener("pointerdown", (e) => {
 canvas.addEventListener("pointerup", (e) => {
   if (!downAt) return;
   const moved = Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y);
+  const wasMissionHit = downAt.missionHit;
   downAt = null;
   if (moved > 8) return;
-  if (downAt.missionHit) return;
+  if (wasMissionHit) return;
   const house = pick(e);
   if (house) {
     const idx = houses.indexOf(house);
-    if (idx >= 0) game.markVisited(String(idx));
+    if (idx >= 0) stamps.visitHouse(String(idx));
     showStory(house.userData.story);
   } else hideCard();
 });
@@ -392,5 +390,5 @@ function animate() {
 }
 
 renderer.shadowMap.needsUpdate = true;
-window.__village = { renderer, scene, camera, village, world, audio, game, labels, missions, THREE };
+window.__village = { renderer, scene, camera, village, world, audio, stamps, labels, missions, THREE };
 animate();

@@ -131,4 +131,17 @@ recorded at that single review.
 - Integration: app.js pointerup tries star/lamp collect before house picking;
   exposes `missions` on window.__village and dataset.missions="stars/8,notes/11".
 
+## Stamp Book UI (2026-12-17 revision, replaces Candy Catch)
+
+Author feedback: Candy Catch falling cones are plain and hard to play; remove
+the game entirely (initGame, its HUD, game.js). Replace with a stamp album
+mirroring the Guildmas boarding pass: a rail of 8 circular stamps on the left
+edge — six house stamps (initials B/W/C/P/H/I in house colours) plus two big
+award stamps (Hidden Stars complete ⭐, Carol complete 🔔). Locked stamps are
+dashed/grey; earned stamps pop in rotated with a bell. Awards: visit a house
+(house stamp), find all 8 stars, finish the Carol melody. Pure core
+`createStampCore` (visitHouse/setStars/setCarol/getState) + DOM glue
+`initStamps({audio, onProgress})` in stamps.js, Node-testable like missions.
+
+
 

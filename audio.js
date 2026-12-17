@@ -171,6 +171,40 @@ export class VillageAudio {
     osc.stop(when + 1.8);
   }
 
+  /* Full, clear note voice for the carol lamps: louder than a background bell. */
+  note(freq, velocity = 1) {
+    const ctx = this.ctx;
+    const when = ctx.currentTime + 0.01;
+    const voices = [
+      [1, 0.26, "triangle"],
+      [2, 0.1, "sine"],
+      [0.5, 0.09, "sine"],
+    ];
+    const delay = ctx.createDelay(0.5);
+    delay.delayTime.value = 0.18;
+    const fb = ctx.createGain();
+    fb.gain.value = 0.2;
+    const wet = ctx.createGain();
+    wet.gain.value = 0.28;
+    delay.connect(fb).connect(delay);
+    delay.connect(wet).connect(this.master);
+
+    for (const [mult, level, type] of voices) {
+      const osc = ctx.createOscillator();
+      osc.type = type;
+      osc.frequency.value = freq * mult;
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(0.0001, when);
+      gain.gain.linearRampToValueAtTime(level * velocity, when + 0.014);
+      gain.gain.exponentialRampToValueAtTime(0.0001, when + 1.05);
+      osc.connect(gain);
+      gain.connect(this.master);
+      gain.connect(delay);
+      osc.start(when);
+      osc.stop(when + 1.15);
+    }
+  }
+
   /* Short bright noise shimmer layered over bells. */
   sparkle(when, duration = 0.12, volume = 0.4) {
     const ctx = this.ctx;

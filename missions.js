@@ -352,6 +352,15 @@ export function initMissions(options = {}) {
     } catch { return false; }
   }
 
+  function playNote(freq, velocity = 1) {
+    ensureAudio();
+    if (!audio || typeof audio.note !== "function" || !audio.ctx || !freq) return false;
+    try {
+      audio.note(freq, velocity);
+      return true;
+    } catch { return false; }
+  }
+
   function spawnRing(pos, color, from = 0.6, to = 4.2, life = 520) {
     const sprite = new THREE.Sprite(new THREE.SpriteMaterial({
       map: ringTex, color, transparent: true, opacity: 0.95,
@@ -440,7 +449,7 @@ export function initMissions(options = {}) {
     const res = core.pressLamp(index);
     const orbPos = lampMeshes[index].orb.position.clone();
     if (res.advanced) {
-      ringBell(res.freq, 0.9);
+      if (!playNote(res.freq, 1)) ringBell(res.freq, 0.9);
       sfx("sparkle");
       lightLamp(index, now);
       spawnRing(orbPos, res.complete ? 0x8fd6ff : 0xffe9b0, 0.4, res.complete ? 5.2 : 3.4, res.complete ? 650 : 480);

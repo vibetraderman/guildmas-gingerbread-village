@@ -136,7 +136,7 @@ h1 {
   position: fixed;
   z-index: 3;
   left: 50%;
-  top: clamp(72px, 11vh, 116px);
+  top: clamp(130px, 18vh, 170px);
   transform: translateX(-50%);
   width: min(26rem, calc(100vw - 32px));
   padding: 18px 20px 20px;

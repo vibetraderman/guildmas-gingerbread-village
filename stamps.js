@@ -36,7 +36,7 @@ const AWARDS = [
     label: "Carol Bells",
     color: "#8fd6ff",
     hint: "Play the Jingle Bells opening on the 7 plaza lamps",
-    detail: "Each plaza lamp carries a note letter. Tap them in the order in the note strip below — seven E notes, then G, C, D and one last E. A wrong tap costs nothing: your progress stays."
+    detail: "Each plaza lamp carries a note letter. Tap them in the order in the note strip at the top of the screen — seven E notes, then G, C, D and one last E. A wrong tap costs nothing: your progress stays."
   }
 ];
 
@@ -172,14 +172,18 @@ const CSS = `
 .stamp-tip .tip-body{margin:0;font-size:14px;line-height:1.5;font-weight:500;
  color:rgba(253,243,227,.92);text-transform:none;letter-spacing:.01em}
 @keyframes tip-in{0%{opacity:0;transform:translateY(8px) scale(.97)}100%{opacity:1;transform:none}}
-.stamp-seq{display:flex;flex-wrap:wrap;gap:5px;align-items:center}
-.stamp-seq .seq-label{font-size:11.5px;color:#8fd6ff;letter-spacing:.06em;margin-right:2px}
-.stamp-seq .n{display:grid;place-items:center;width:26px;height:26px;border-radius:7px;
- font-size:14px;font-weight:700;background:rgba(253,243,227,.1);color:rgba(253,243,227,.6)}
-.stamp-seq .n.done{background:rgba(143,214,255,.2);color:#a9e2ff}
-.stamp-seq .n.now{background:#ff9a52;color:#231409;box-shadow:0 0 12px rgba(255,154,82,.65);
+.stamp-seq{display:none;position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:6;
+ align-items:center;gap:6px;padding:9px 16px;border-radius:999px;color:#fdf3e3;
+ background:linear-gradient(180deg,rgba(38,23,17,.95),rgba(20,12,9,.98));
+ border:1px solid rgba(143,214,255,.5);box-shadow:0 10px 28px rgba(0,0,0,.48);
+ backdrop-filter:blur(10px);font:700 14px/1.2 ui-monospace,SFMono-Regular,Menlo,monospace}
+.stamp-seq .seq-label{font-size:13px;color:#8fd6ff;letter-spacing:.08em;text-transform:uppercase;margin-right:4px}
+.stamp-seq .n{display:grid;place-items:center;width:30px;height:30px;border-radius:8px;
+ font-size:16px;font-weight:700;background:rgba(253,243,227,.1);color:rgba(253,243,227,.62)}
+.stamp-seq .n.done{background:rgba(143,214,255,.22);color:#a9e2ff}
+.stamp-seq .n.now{background:#ff9a52;color:#231409;box-shadow:0 0 14px rgba(255,154,82,.7);
  animation:seq-beat 1.1s ease-in-out infinite}
-.stamp-toast{position:fixed;left:50%;top:20px;transform:translateX(-50%) translateY(-14px);
+.stamp-toast{position:fixed;left:50%;top:84px;transform:translateX(-50%) translateY(-14px);
  z-index:7;pointer-events:none;opacity:0;transition:opacity .25s ease,transform .3s cubic-bezier(.2,.9,.3,1.25);
  padding:12px 22px;border-radius:999px;color:#fff7e8;
  background:linear-gradient(180deg,rgba(56,30,18,.96),rgba(28,16,10,.98));
@@ -203,6 +207,10 @@ const CSS = `
  .stamp-tip{width:calc(100vw - 20px);padding:11px 12px}
  .stamp-tip .tip-body{font-size:13px}
  .stamp-tip:after{left:20px}
+ .stamp-seq{top:66px;gap:4px;padding:7px 10px}
+ .stamp-seq .seq-label{display:none}
+ .stamp-seq .n{width:24px;height:24px;font-size:13px}
+ .stamp-toast{top:126px}
  .stamp-toast{font-size:13px;padding:10px 16px;white-space:normal;text-align:center;max-width:92vw}
 }
 `;
@@ -278,7 +286,8 @@ export function initStamps(options = {}) {
 
   const seq = document.createElement("div");
   seq.className = "stamp-seq";
-  book.appendChild(seq);
+  seq.setAttribute("aria-label", "Jingle Bells note order");
+  document.body.appendChild(seq);
 
   const initial = core.getState();
   const slots = new Map();
@@ -469,6 +478,7 @@ export function initStamps(options = {}) {
     destroy() {
       book.remove();
       tip.remove();
+      seq.remove();
       toast.remove();
       style.remove();
     }

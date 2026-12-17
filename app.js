@@ -210,6 +210,7 @@ const missions = initMissions({
   camera,
   domElement: canvas,
   audio,
+  hud: false,
   onProgress: (state) => {
     document.documentElement.dataset.missions =
       `${state.stars.foundCount}/${state.stars.total},${state.lamps.noteIndex}/${state.lamps.total}`;

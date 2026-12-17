@@ -150,6 +150,7 @@ const HUD_CSS = `
 
 export function initMissions(options = {}) {
   const { scene, THREE, camera, domElement, audio, onProgress } = options;
+  const showHud = options.hud !== false;
   const core = options.core || createMissionsCore({
     totalStars: options.totalStars,
     melody: options.melody,
@@ -160,17 +161,21 @@ export function initMissions(options = {}) {
     return { core, tryCollect: () => false, update: () => {}, destroy: () => {} };
   }
 
-  /* HUD pill (module-owned DOM + injected style) */
-  const style = document.createElement("style");
-  style.id = "missions-style";
-  style.textContent = HUD_CSS;
-  document.head.appendChild(style);
+  /* HUD pill (module-owned DOM + injected style); the stamp book supersedes it. */
+  let style = null;
+  let hud = null;
+  if (showHud) {
+    style = document.createElement("style");
+    style.id = "missions-style";
+    style.textContent = HUD_CSS;
+    document.head.appendChild(style);
 
-  const hud = document.createElement("div");
-  hud.className = "missions-hud";
-  hud.setAttribute("aria-label", "Hidden Stars and Carol Lamps progress");
-  hud.textContent = "";
-  (domElement.parentElement || document.body).appendChild(hud);
+    hud = document.createElement("div");
+    hud.className = "missions-hud";
+    hud.setAttribute("aria-label", "Hidden Stars and Carol Lamps progress");
+    hud.textContent = "";
+    (domElement.parentElement || document.body).appendChild(hud);
+  }
 
   const group = new THREE.Group();
   group.name = "missions";
@@ -231,6 +236,7 @@ export function initMissions(options = {}) {
   }
 
   function refreshHud() {
+    if (!hud) return;
     const s = core.getState();
     hud.textContent = `\u2B50 ${s.stars.foundCount}/${s.stars.total} \u00B7 \uD83D\uDD14 ${s.lamps.noteIndex}/${s.lamps.total}`;
   }
@@ -379,8 +385,8 @@ export function initMissions(options = {}) {
     postMat.dispose();
     orbGeo.dispose();
     for (const rec of lampMeshes) rec.mat.dispose();
-    hud.remove();
-    style.remove();
+    if (hud) hud.remove();
+    if (style) style.remove();
   }
 
   refreshHud();

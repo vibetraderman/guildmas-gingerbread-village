@@ -3,7 +3,7 @@ import {
   M, gumdropMats, box, sphere, gumdrop, candyCane, icingScallops, bake, partMesh, at, canvasTexture
 } from "./assets.js";
 import { HOUSES } from "./story.js";
-import { ribbonGeometry } from "./world.js";
+import { heightAt, ribbonGeometry } from "./world.js";
 
 const story = (key) => {
   const s = HOUSES[key];
@@ -140,6 +140,194 @@ function treeGroup(x, z, scale) {
   trunk.position.y = 0.55;
   g.add(trunk);
   return g;
+}
+
+/* ---------------- landscape plants (Issue #17) ---------------- */
+
+function plantMat(color, roughness = 0.85) {
+  return new THREE.MeshStandardMaterial({ color, roughness });
+}
+
+// Shared across all plant builders/zones so baked groups stay few draw calls.
+const PLANT_MATS = {
+  blossomPink: plantMat(0xef8fb4),
+  blossomWhite: plantMat(0xfff3e4),
+  blossomRed: plantMat(0xd94f6a),
+  mapleOrange: plantMat(0xe07b2a),
+  mapleRed: plantMat(0xc23b2a),
+  mapleGold: plantMat(0xf0b93a),
+  willow: plantMat(0x3f8f7a),
+  willowLight: plantMat(0x6fbfa0, 0.9),
+  soil: plantMat(0x3a2a20, 1)
+};
+
+function plantTrunk(h = 1.4, r = 0.16, mat = M.chocolate) {
+  const t = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.72, r, h, 8), mat);
+  t.position.y = h / 2;
+  return t;
+}
+
+function snowCap(r, y) {
+  const c = sphere(r, M.snow, 0, y, 0, 8);
+  c.scale.y = 0.32;
+  return c;
+}
+
+function blossomTree(scale = 1) {
+  const g = new THREE.Group();
+  g.add(plantTrunk(1.5, 0.18));
+  g.add(sphere(1.15, PLANT_MATS.blossomPink, 0, 2.25, 0, 10));
+  g.add(sphere(0.85, PLANT_MATS.blossomWhite, 0.75, 1.9, 0.25, 8));
+  g.add(sphere(0.8, PLANT_MATS.blossomRed, -0.7, 2.0, -0.2, 8));
+  g.add(snowCap(0.95, 2.95));
+  g.scale.setScalar(scale);
+  return g;
+}
+
+function mapleTree(scale = 1, mat = PLANT_MATS.mapleOrange) {
+  const g = new THREE.Group();
+  g.add(plantTrunk(1.7, 0.17));
+  g.add(sphere(1.1, mat, 0, 2.5, 0, 10));
+  g.add(sphere(0.8, mat, 0.7, 2.1, 0.2, 8));
+  g.add(sphere(0.75, PLANT_MATS.mapleGold, -0.65, 2.2, -0.15, 8));
+  g.add(snowCap(0.7, 3.1));
+  g.scale.setScalar(scale);
+  return g;
+}
+
+function willowTree(scale = 1) {
+  const g = new THREE.Group();
+  const trunk = plantTrunk(1.3, 0.2);
+  trunk.rotation.z = 0.08;
+  g.add(trunk);
+  const skirt = new THREE.Mesh(new THREE.ConeGeometry(1.45, 1.1, 10), PLANT_MATS.willowLight);
+  skirt.position.y = 1.5;
+  skirt.rotation.x = Math.PI;
+  g.add(skirt);
+  const main = sphere(1.35, PLANT_MATS.willow, 0, 2.0, 0, 10);
+  main.scale.y = 0.6;
+  g.add(main);
+  const side = sphere(1.0, PLANT_MATS.willowLight, 0.55, 1.8, 0.3, 8);
+  side.scale.y = 0.55;
+  g.add(side);
+  g.add(snowCap(0.9, 2.6));
+  g.scale.setScalar(scale);
+  return g;
+}
+
+function lollipopTree(scale = 1, matIdx = 0) {
+  const g = new THREE.Group();
+  g.add(plantTrunk(1.9, 0.11, M.candy));
+  g.add(sphere(0.85, gumdropMats[matIdx % gumdropMats.length], 0, 2.55, 0, 12));
+  g.add(sphere(0.16, PLANT_MATS.blossomWhite, 0.45, 2.8, 0.62, 6));
+  g.add(sphere(0.16, PLANT_MATS.blossomWhite, -0.5, 2.45, 0.6, 6));
+  g.add(sphere(0.16, PLANT_MATS.blossomRed, 0.1, 2.3, 0.78, 6));
+  g.add(snowCap(0.6, 3.15));
+  g.scale.setScalar(scale);
+  return g;
+}
+
+function shrubBall(mat, r = 0.5, blossom = false) {
+  const g = new THREE.Group();
+  const main = sphere(r, mat, 0, r * 0.8, 0, 10);
+  main.scale.y = 0.85;
+  g.add(main);
+  g.add(snowCap(r * 0.92, r * 1.48));
+  if (blossom) {
+    g.add(sphere(r * 0.42, PLANT_MATS.blossomWhite, r * 0.75, r * 0.95, r * 0.3, 6));
+    g.add(sphere(r * 0.38, PLANT_MATS.blossomRed, -r * 0.8, r * 0.8, -r * 0.2, 6));
+    g.add(sphere(r * 0.34, PLANT_MATS.blossomPink, 0, r * 1.15, r * 0.75, 6));
+  } else {
+    g.add(sphere(r * 0.32, PLANT_MATS.blossomWhite, r * 0.7, r * 1.05, r * 0.45, 6));
+    g.add(sphere(r * 0.28, PLANT_MATS.blossomWhite, -r * 0.55, r * 0.7, r * 0.65, 6));
+  }
+  return g;
+}
+
+function flowerbed(idx = 0, scale = 1) {
+  const g = new THREE.Group();
+  const soil = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 0.95, 0.18, 12), PLANT_MATS.soil);
+  soil.position.y = 0.09;
+  g.add(soil);
+  const dots = [[0, 0], [0.45, 0.2], [-0.4, 0.3], [0.15, -0.45], [-0.3, -0.35]];
+  dots.forEach(([x, z], i) => {
+    g.add(sphere(0.15, gumdropMats[(idx + i) % gumdropMats.length], x, 0.24, z, 6));
+  });
+  for (const [x, z] of [[0.58, -0.18], [-0.58, 0.12]]) {
+    const tuft = sphere(0.22, M.tree, x, 0.16, z, 6);
+    tuft.scale.y = 0.6;
+    g.add(tuft);
+  }
+  g.scale.setScalar(scale);
+  return g;
+}
+
+function flowerStrip(idx = 0) {
+  const g = new THREE.Group();
+  g.add(box(2.3, 0.16, 0.7, PLANT_MATS.soil, 0, 0.08, 0));
+  for (let i = 0; i < 6; i++) {
+    g.add(sphere(0.14, gumdropMats[(idx + i) % gumdropMats.length],
+      -0.95 + i * 0.38, 0.22, (i % 2 ? 0.16 : -0.16), 6));
+  }
+  for (let i = 0; i < 3; i++) {
+    const tuft = sphere(0.19, M.tree, -0.7 + i * 0.7, 0.14, i % 2 ? -0.2 : 0.2, 6);
+    tuft.scale.y = 0.6;
+    g.add(tuft);
+  }
+  return g;
+}
+
+function meadowDot(idx = 0) {
+  const g = new THREE.Group();
+  g.add(sphere(0.15, idx % 3 ? gumdropMats[idx % gumdropMats.length] : PLANT_MATS.blossomPink, 0, 0.17, 0, 6));
+  const tuft = sphere(0.19, M.tree, 0, 0.07, 0, 6);
+  tuft.scale.y = 0.55;
+  g.add(tuft);
+  return g;
+}
+
+function candyLamp() {
+  const g = new THREE.Group();
+  g.add(box(0.3, 0.12, 0.3, M.chocolate, 0, 0.06, 0));
+  g.add(box(0.08, 1.8, 0.08, M.chocolate, 0, 0.95, 0));
+  g.add(sphere(0.17, M.glow, 0, 1.95, 0, 8));
+  const cap = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.22, 8), M.icing);
+  cap.position.y = 2.18;
+  g.add(cap);
+  g.add(sphere(0.09, M.snow, 0, 2.32, 0, 6));
+  return g;
+}
+
+function giftPlanter(giftMat, gumIdx = 0) {
+  const g = new THREE.Group();
+  g.add(box(0.6, 0.5, 0.6, giftMat, 0, 0.25, 0));
+  g.add(box(0.64, 0.52, 0.14, M.icing, 0, 0.25, 0));
+  g.add(box(0.14, 0.52, 0.64, M.icing, 0, 0.25, 0));
+  const shrub = shrubBall(gumdropMats[gumIdx % gumdropMats.length], 0.34);
+  shrub.position.y = 0.45;
+  g.add(shrub);
+  return g;
+}
+
+/* Exclusion guards carried over from the scatter pass (design doc):
+   helipad centre (-17,24) r17, bridge corridor 9, farm and festival rects.
+   Trees get extra helipad margin for their canopy; camps/tower keep-outs
+   protect the north-east spots. */
+function distToBridgeXZ(x, z) {
+  const ax = 34, az = -8, bx = 96, bz = -62;
+  const dx = bx - ax, dz = bz - az;
+  const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz)));
+  return Math.hypot(x - (ax + dx * t), z - (az + dz * t));
+}
+
+function plantOK(x, z, tree = false) {
+  if (Math.hypot(x + 17, z - 24) < 17 + (tree ? 1.5 : 0.3)) return false;
+  if (distToBridgeXZ(x, z) < 9) return false;
+  if (x > 20.5 && z > -13.5 && z < 15.5) return false; // farm rect + margin
+  if (x < -23 && z > -14 && z < 15) return false; // festival/rink rect + margin
+  if (Math.hypot(x - 27, z + 27) < 6 || Math.hypot(x + 13, z + 34) < 6) return false; // camps
+  if (Math.hypot(x - 30, z + 18) < 6) return false; // watchtower
+  return true;
 }
 
 /* ---------------- NPCs ---------------- */
@@ -1953,6 +2141,36 @@ export function makeVillage(scene, assets = {}, spawn = () => null) {
     for (const [x, z, s] of [[-6, 6, 0.85], [6, -4, 0.75], [-8, -1, 0.7], [1, 7, 0.6]]) {
       far.add(treeGroup(x, z, s));
     }
+    // Summit Garden (zone 6): flower ring + blossom shrubs at the mesa
+    // edges (local r ~9-10.5 of the r13 cap), landing centre kept clear.
+    // Guarded by bridge-corridor distance in world XZ and by distance
+    // from the landing point (local -dirN*11).
+    {
+      const landX = -dirN.x * 11, landZ = -dirN.z * 11;
+      const summitOK = (x, z) =>
+        Math.hypot(x - landX, z - landZ) >= 6 &&
+        distToBridgeXZ(mesaCenter.x + x, mesaCenter.z + z) >= 9.5 &&
+        Math.hypot(x + 4.2, z + 3.2) >= 3.5; // hut
+      const ringPts = [[10.5, 0], [8.1, 6.7], [1.8, 10.4], [-9.1, -4.2], [-5.2, -9.2], [1.8, -10.4], [8.1, -6.7]];
+      ringPts.forEach(([x, z], i) => {
+        if (!summitOK(x, z)) return;
+        const bed = flowerbed(i, 0.95);
+        bed.position.set(x, 0.35, z);
+        far.add(bed);
+      });
+      const shrubPts = [[8.5, 3.1], [4.8, 8.2], [-6.9, -5.8], [4.5, -7.8]];
+      for (const [x, z] of shrubPts) {
+        if (!summitOK(x, z)) continue;
+        const shrub = shrubBall(PLANT_MATS.blossomPink, 0.55, true);
+        shrub.position.set(x, 0.35, z);
+        far.add(shrub);
+      }
+      if (summitOK(9.1, -4.2)) {
+        const lolli = lollipopTree(0.9, 2);
+        lolli.position.set(9.1, 0.35, -4.2);
+        far.add(lolli);
+      }
+    }
     far.position.copy(mesaCenter);
     scene.add(far);
     bake(far);
@@ -2160,6 +2378,160 @@ export function makeVillage(scene, assets = {}, spawn = () => null) {
 
       campFires.push({ light, sprite, seed: Math.random() * 10 });
     }
+  }
+
+  /* ---------- landscape planting (Issue #17, zones 1-5) ----------
+     All zones share one baked group. Every spot passes plantOK()
+     (helipad r17, bridge corridor 9, farm/festival rects, camps,
+     watchtower); spots that fail are skipped. Heights come from
+     heightAt so rim/slope plants sit on the terrain. */
+  {
+    const planting = new THREE.Group();
+    scene.add(planting);
+
+    const addPlant = (mesh, x, z, rotY = 0) => {
+      if (!mesh) return;
+      mesh.position.set(x, heightAt(x, z) - 0.06, z);
+      if (rotY) mesh.rotation.y = rotY;
+      planting.add(mesh);
+    };
+    const tryPlant = (make, x, z, tree = false, rotY = 0) => {
+      if (!plantOK(x, z, tree)) return false;
+      addPlant(make(), x, z, rotY);
+      return true;
+    };
+
+    // Zone 1: Foreground Winter Garden (south slope, z 18-38).
+    // Framing trees at the two front corners only; centre sightline
+    // (x ~2, toward the plaza camera target) stays low/open.
+    // SW corner is pushed west by the helipad exclusion (centre
+    // (-17,24) r17 covers most of the SW foreground).
+    tryPlant(() => blossomTree(0.95), -36, 21, true);
+    tryPlant(() => mapleTree(0.9, PLANT_MATS.mapleRed), -36, 18, true);
+    tryPlant(() => blossomTree(1.05), 24, 32, true);
+    tryPlant(() => mapleTree(1.0, PLANT_MATS.mapleOrange), 27, 27, true);
+    tryPlant(() => lollipopTree(0.95, 0), 20.5, 28.5, true);
+
+    // Contour flowerbed arcs (low, so allowed near the sightline).
+    const arcBeds = (cx, cz, r, a0, a1, step, seedIdx) => {
+      let i = 0;
+      for (let a = a0; a <= a1 + 1e-6; a += step, i++) {
+        const x = cx + Math.cos(a) * r;
+        const z = cz + Math.sin(a) * r;
+        if (z < 17.5) continue;
+        tryPlant(() => flowerbed(seedIdx + i, 1), x, z);
+      }
+    };
+    arcBeds(0, 2, 23, 0.65, 2.49, 0.23, 0);
+    arcBeds(1, 3, 30, 0.7, 2.44, 0.22, 5);
+
+    // Candy-lamp posts along a diagonal path (SE of the gate).
+    for (const [x, z] of [[7, 15], [10, 19], [13, 23], [16, 27], [19, 31]]) {
+      tryPlant(() => candyLamp(), x, z);
+    }
+
+    // Gumdrop/blossom shrubs near the arc ends and SE corner.
+    tryPlant(() => shrubBall(gumdropMats[0], 0.55), 21, 35);
+    tryPlant(() => shrubBall(gumdropMats[1], 0.5), -4, 37);
+    tryPlant(() => shrubBall(PLANT_MATS.blossomPink, 0.55, true), 18, 35);
+    tryPlant(() => shrubBall(gumdropMats[3], 0.5), 30, 24);
+
+    // Meadow clusters: seeded LCG (fixed seed, same every load).
+    // Dots are low, so the centre sightline is unaffected.
+    let plantSeed = 1234567;
+    const plantRnd = () => {
+      plantSeed = (plantSeed * 1103515245 + 12345) % 2147483648;
+      return plantSeed / 2147483648;
+    };
+    let meadowIdx = 0;
+    for (const [cx, cz] of [[12, 31], [-4, 35], [20, 21], [2, 26]]) {
+      let placedDots = 0;
+      for (let tries = 0; tries < 40 && placedDots < 7; tries++) {
+        const x = cx + (plantRnd() * 2 - 1) * 3;
+        const z = cz + (plantRnd() * 2 - 1) * 2.5;
+        if (Math.hypot(x, z * 0.95) > 40) continue; // stay off the rim drop
+        if (x > 13 && x < 19 && z > 16 && z < 24) continue; // sled ramp
+        if (x > 3 && x < 9.5 && z > 20.5 && z < 24.5) continue; // snowball fort
+        if (!tryPlant(() => meadowDot(meadowIdx), x, z)) continue;
+        placedDots++;
+        meadowIdx++;
+      }
+    }
+
+    // Zone 2: Plaza Ring Garden (r ~8 around the centre tree).
+    // Beds/shrubs sit between the four cardinal entries, which stay
+    // open; gift planters flank each entry at +/-24 degrees.
+    const ringAngles = [30, 60, 120, 150, 210, 240, 300, 330];
+    ringAngles.forEach((deg, i) => {
+      const a = (deg * Math.PI) / 180;
+      tryPlant(() => flowerbed(i, 0.95), Math.cos(a) * 8, Math.sin(a) * 8);
+    });
+    [45, 135, 225, 315].forEach((deg, i) => {
+      const a = (deg * Math.PI) / 180;
+      tryPlant(() => shrubBall(gumdropMats[i % gumdropMats.length], 0.5), Math.cos(a) * 8.2, Math.sin(a) * 8.2);
+    });
+    const giftMats = [M.giftRed, M.giftGreen, M.giftBlue];
+    let planterIdx = 0;
+    for (const card of [0, 90, 180, 270]) {
+      for (const off of [-24, 24]) {
+        const a = ((card + off) * Math.PI) / 180;
+        const idx = planterIdx++;
+        tryPlant(() => giftPlanter(giftMats[idx % 3], idx), Math.cos(a) * 8.6, Math.sin(a) * 8.6);
+      }
+    }
+
+    // Zone 3: House Front Gardens. Front direction is toward the
+    // plaza (rotY = atan2(-x,-z) in houseDefs): two blossom shrubs
+    // flank the door plus a flower strip in front of the facade.
+    houseDefs.forEach((h, hi) => {
+      const d = Math.hypot(h.x, h.z) || 1;
+      const fx = -h.x / d, fz = -h.z / d; // toward plaza
+      const sx = -fz, sz = fx; // sideways along the facade
+      const face = (h.d || 2.6) / 2;
+      for (const side of [-1, 1]) {
+        const x = h.x + fx * (face + 1.15) + sx * side * 1.4;
+        const z = h.z + fz * (face + 1.15) + sz * side * 1.4;
+        tryPlant(() => shrubBall(PLANT_MATS.blossomPink, 0.5, true), x, z);
+      }
+      const stripX = h.x + fx * (face + 1.9);
+      const stripZ = h.z + fz * (face + 1.9);
+      tryPlant(() => flowerStrip(hi), stripX, stripZ, false, Math.atan2(fx, fz));
+    });
+
+    // Zone 4: Autumn Grove (east/north-east). Fixed maple spots,
+    // each vetted against the bridge corridor, farm rect, camps
+    // and watchtower by plantOK(); canopy centres stay >=17 from
+    // the helipad and >=9 from the bridge segment (most >> that).
+    const mapleMats = [PLANT_MATS.mapleOrange, PLANT_MATS.mapleRed, PLANT_MATS.mapleGold];
+    const groveSpots = [
+      [22, -20, 1.05], [16, -27, 1.15], [9, -31, 1.0], [20, -32, 1.2],
+      [2, -34, 1.1], [-4, -30, 0.95], [25, -33, 1.05], [12, -26, 1.1]
+    ];
+    groveSpots.forEach(([x, z, s], i) => {
+      tryPlant(() => mapleTree(s, mapleMats[i % 3]), x, z, true);
+    });
+
+    // Zone 5: Stream Bank Garden (west rim, plateau edge near the
+    // waterfall pool at (-42.6, 4.8)). The festival/rink rect
+    // (x<-25, -12<z<13) is kept clear, so clusters sit north and
+    // south of it along the rim; heightAt grounds them on the edge.
+    const willowSpots = [[-38, -16, 1.1], [-34, -22, 1.0], [-40, -14, 1.0], [-37, 18, 1.05]];
+    for (const [x, z, s] of willowSpots) {
+      tryPlant(() => willowTree(s), x, z, true);
+    }
+    tryPlant(() => lollipopTree(0.9, 4), -34, -18.5, true);
+    const bankBeds = [[-36, -18], [-33, -16], [-39, 15.5], [-35, 20]];
+    bankBeds.forEach(([x, z], i) => {
+      tryPlant(() => flowerbed(i + 2, 0.95), x, z);
+    });
+    for (const [x, z, s] of [[-38, -14.5, 0.55], [-34, 15.8, 0.45]]) {
+      if (!plantOK(x, z)) continue;
+      const rock = sphere(s, M.rock, 0, s * 0.35, 0, 8);
+      rock.scale.y = 0.6;
+      addPlant(rock, x, z);
+    }
+
+    bake(planting);
   }
 
   const npcUpdates = buildNPCs(scene, assets, model);

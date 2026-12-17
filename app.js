@@ -5,6 +5,8 @@ import { makeVillage } from "./village.js";
 import { VillageAudio } from "./audio.js";
 import { VILLAGE } from "./story.js";
 import { loadAssets, instance as spawnModel } from "./models.js?v=3";
+import { createLabels } from "./labels.js";
+import { initGame } from "./game.js";
 
 const canvas = document.getElementById("scene");
 const card = document.getElementById("card");
@@ -29,7 +31,7 @@ renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.shadowMap.autoUpdate = false;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.08;
+renderer.toneMappingExposure = 0.95;
 
 const scene = new THREE.Scene();
 scene.fog = new THREE.FogExp2(0x0a1122, 0.0056);
@@ -39,12 +41,12 @@ const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerH
 function framing() {
   const aspect = window.innerWidth / window.innerHeight;
   if (aspect < 0.8) {
-    return { position: new THREE.Vector3(4, 38, 118), target: new THREE.Vector3(8, 2.5, -12) };
+    return { position: new THREE.Vector3(4, 24, 86), target: new THREE.Vector3(4, 3, -4) };
   }
   if (aspect < 1.25) {
-    return { position: new THREE.Vector3(4, 33, 103), target: new THREE.Vector3(8, 2.6, -12) };
+    return { position: new THREE.Vector3(3, 19, 68), target: new THREE.Vector3(3, 2.5, -4) };
   }
-  return { position: new THREE.Vector3(4, 27, 88), target: new THREE.Vector3(8, 2.8, -12) };
+  return { position: new THREE.Vector3(2, 15, 54), target: new THREE.Vector3(2, 2.5, -4) };
 }
 
 let view = framing();
@@ -90,6 +92,41 @@ scene.add(warmFill);
 const world = makeWorld(scene, renderer);
 const assets = await loadAssets();
 const village = makeVillage(scene, assets, spawnModel);
+
+/* ---------- upgrade: labels + Candy Catch / visit quest ---------- */
+
+// makeVillage pushes the six houses first, then snowman/gate/sign pickables.
+const houses = village.pickables.slice(0, 6);
+const labels = createLabels(
+  houses.map((h, i) => ({
+    id: String(i),
+    title: h.userData.story?.title || `House ${i + 1}`,
+    position: [h.position.x, 0, h.position.z],
+    y: 5.4
+  }))
+);
+
+const _fwd = new THREE.Vector3();
+const _right = new THREE.Vector3();
+const _up = new THREE.Vector3();
+const _worldUp = new THREE.Vector3(0, 1, 0);
+function updateLabels() {
+  camera.getWorldDirection(_fwd);
+  _right.crossVectors(_fwd, _worldUp).normalize();
+  _up.crossVectors(_right, _fwd).normalize();
+  labels.update(
+    {
+      position: camera.position.toArray(),
+      forward: _fwd.toArray(),
+      right: _right.toArray(),
+      up: _up.toArray(),
+      tanHalfFovY: Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)),
+      aspect: camera.aspect
+    },
+    window.innerWidth,
+    window.innerHeight
+  );
+}
 
 /* ---------- snow ---------- */
 
@@ -156,6 +193,21 @@ let snowing = true;
 
 const audio = new VillageAudio();
 
+const game = initGame({
+  scene,
+  THREE,
+  camera,
+  domElement: canvas,
+  audio,
+  onQuest: (quest) => {
+    document.documentElement.dataset.quest = `${quest.visited.length}/${quest.total}`;
+    if (quest.complete) {
+      hint.textContent = "Village visited — every house explored! 🧦";
+      audio.sfx("select");
+    }
+  }
+});
+
 async function toggleSound() {
   const on = await audio.toggle();
   btnSound.setAttribute("aria-pressed", String(on));
@@ -209,8 +261,11 @@ canvas.addEventListener("pointerup", (e) => {
   downAt = null;
   if (moved > 8) return;
   const house = pick(e);
-  if (house) showStory(house.userData.story);
-  else hideCard();
+  if (house) {
+    const idx = houses.indexOf(house);
+    if (idx >= 0) game.markVisited(String(idx));
+    showStory(house.userData.story);
+  } else hideCard();
 });
 
 canvas.addEventListener("pointermove", (e) => {
@@ -304,6 +359,7 @@ function animate() {
 
   adaptQuality(dt);
   controls.update();
+  updateLabels();
   renderer.render(scene, camera);
 
   if (!document.documentElement.dataset.villageReady) {
@@ -319,5 +375,5 @@ function animate() {
 }
 
 renderer.shadowMap.needsUpdate = true;
-window.__village = { renderer, scene, camera, village, world, audio, THREE };
+window.__village = { renderer, scene, camera, village, world, audio, game, labels, THREE };
 animate();

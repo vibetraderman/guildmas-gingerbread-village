@@ -72,3 +72,39 @@ audio.js.
 | game | game.js, tests/game.test.mjs | app.js, index.html, styles.css |
 | og | index.html head, assets/og.jpg | body of index.html, app.js |
 | integration | app.js wiring, index.html body HUD | module internals |
+
+## Landscape planting (discovered 2026-12-17, separate epic)
+
+Audit basis: scatter placement excludes everything at z > 18 (south foreground
+facing the default camera), so the nearest third of the frame is empty snow.
+All green cones (treeGroup) read flat at distance. Rules carried over:
+helipad exclusion radius 17 at (-17, 24), bridge corridor 9 units, farm and
+rink exclusions from the scatter pass. Budget: <+40 draw calls, <+50k tris,
+merged/baked groups only, shared geometries/materials.
+
+Plant types (procedural variants in village.js, gingerbread palette):
+blossom tree (pink/white/red canopy spheres + snow dusting), maple tree
+(orange/red/gold), willow (teal drooping layers), lollipop tree (candy
+sphere canopy on a striped trunk), flowerbed (soil disc + blossom dots),
+shrub balls in gumdrop colours.
+
+Zones:
+- **Foreground Winter Garden** (south slope, z 18-38, the empty frame):
+  contour flowerbed arcs, blossom/maple framing trees at the two front
+  corners only (centre sightline to the plaza stays open), candy-lamp row
+  along a diagonal path, meadow clusters. Low elements only near centre.
+- **Plaza Ring Garden**: ring of flowerbeds and gumdrop shrubs around the
+  centre tree/plaza, gift-box planters at the four entries.
+- **House Front Gardens**: per house, two blossom shrubs flanking the door,
+  a flower strip, small gumdrop border — ties into the labels issue.
+- **Autumn Grove** (east/north-east, outside bridge corridor and farm):
+  maple trees orange/red/gold against the green pine rim.
+- **Stream Bank Garden** (west, along the carved channel): willows, reed
+  and flower clusters on the banks, rocks at the plunge pool.
+- **Summit Garden** (far mesa): blossom shrubs and a flower ring at the
+  edges, landing centre kept clear.
+
+Acceptance for the planting pass: node --check village.js exits 0, draw calls
+<550, no plant inside helipad/bridge exclusions (scripted placement check via
+the same distance guards), author approves the dev-server screenshot.
+
